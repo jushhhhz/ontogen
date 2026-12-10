@@ -1,0 +1,112 @@
+schema_version: "1.0"
+
+requirements:
+  - id: ONT-COMMON-001
+    title: Fixed-weight procedural neuroplasticity lifecycle
+    applicability: [plugin, standalone]
+    source_refs: [SDD-0.3-S2]
+    priority: P0
+    approval_status: approved
+    implementation_status: partial
+    verification_status: partial
+    acceptance_criteria: "Distinguish raw experience, incidents, candidates, validated/approved recipes, receipts, and rollbacks."
+    verification_method: "Integration tests + paired evaluation"
+
+  - id: ONT-DB-001
+    title: Append-only SQLite event log with schema v2
+    applicability: [shared-core]
+    source_refs: [ADR-002, ADR-004, C-01]
+    priority: P0
+    approval_status: approved
+    implementation_status: partial
+    verification_status: partial
+    acceptance_criteria: "registry.sqlite3 uses PRAGMA user_version = 2, BEGIN IMMEDIATE writes, ?mode=ro reads, and active.json export."
+    verification_method: "ontogen-rs cargo test (5/5); plugin ontogen-core pending G2 convergence"
+
+  - id: ONT-DB-002
+    title: Idempotent operation IDs and online SHA-256 backup/restore
+    applicability: [shared-core, standalone]
+    source_refs: [SDD-0.3-S5, SDD-0.3-S8]
+    priority: P0
+    approval_status: approved
+    implementation_status: partial
+    verification_status: partial
+    acceptance_criteria: "operation_id partial unique index prevents duplicate events; backup/restore verifies SHA-256."
+    verification_method: "ontogen-rs test_schema_v2_and_snapshot_and_backup_restore + test_ontogen.py (11/11)"
+
+  - id: ONT-SEC-001
+    title: Strict failure-taint and user-only approval/rollback
+    applicability: [shared-core, plugin, standalone]
+    source_refs: [ADR-003]
+    priority: P0
+    approval_status: approved
+    implementation_status: implemented
+    verification_status: verified
+    acceptance_criteria: "Failed candidates block approval; approve and rollback are never exposed as agent-callable MCP tools."
+    verification_method: "ontogen-core test_mcp_stdio_rpc_roundtrip + test_v040_init_verify_telemetry_hook_and_mcp_app"
+
+  - id: ONT-PERF-001
+    title: Lock-free <5ms read-only snapshot before inference
+    applicability: [standalone]
+    source_refs: [M-02, SDD-0.3-S4]
+    priority: P0
+    approval_status: approved
+    implementation_status: implemented
+    verification_status: verified
+    acceptance_criteria: "?mode=ro in-memory snapshot completes in <5 ms and closes SQLite before spawning llama.cpp."
+    verification_method: "Phase 1 smoke acceptance_report.json (1.241 ms) + concurrent_lock_free check"
+
+  - id: ONT-PERF-002
+    title: 8 GB Windows peak RSS <= 2.2 GB
+    applicability: [standalone]
+    source_refs: [SDD-0.3-S1, SDD-0.3-S7, M6]
+    priority: P0
+    approval_status: approved
+    implementation_status: implemented
+    verification_status: partial
+    acceptance_criteria: "Peak process-tree RSS <= 2.2 GB across 5 consecutive reviews at <= 2,048 context tokens."
+    verification_method: "Phase 1 smoke (1,713.9 / 1,707.2 MB) & ab_results (1,727.8 MB); 5-review clean 8GB gate pending M6"
+
+  - id: ONT-PLUGIN-001
+    title: Standalone Antigravity plugin with zero Codex coupling
+    applicability: [plugin]
+    source_refs: [ADR-005]
+    priority: P0
+    approval_status: approved
+    implementation_status: implemented
+    verification_status: verified
+    acceptance_criteria: "Single root plugin.json, zero Codex runtime dependencies, agy plugin validate --strict 0 errors/warnings."
+    verification_method: "agy plugin validate --strict + live install C:\\Users\\Jush\\.gemini\\config\\plugins\\ontogen"
+
+  - id: ONT-PACKAGE-001
+    title: Native Rust Ring 0 with zero Python runtime in Windows bundle
+    applicability: [plugin, standalone]
+    source_refs: [ADR-007]
+    priority: P0
+    approval_status: approved
+    implementation_status: implemented
+    verification_status: verified
+    acceptance_criteria: "Single native ontogen.exe with bundled rusqlite; no Python required."
+    verification_method: "Ontogen-Antigravity-0.4.0-win-x64.zip + ontogen-rs release build"
+
+  - id: ONT-EVAL-001
+    title: Standalone v1.0 statistical release gate (48/30, b>=6, c=0)
+    applicability: [standalone]
+    source_refs: [M3, M3a, M6, SDD-0.3-S7]
+    priority: P0
+    approval_status: approved
+    implementation_status: not_started
+    verification_status: not_started
+    acceptance_criteria: "48 held-out (>=50% external) + 30 retention, b>=6, c=0 (McNemar p<0.05), 0/30 retention, 0 unsupported verified."
+    verification_method: "Phase 2 dataset freeze + Phase 3 4-arm ablation"
+
+  - id: ONT-RESEARCH-001
+    title: Isolated Ring 2 CPU LoRA consolidation (post-v1.0)
+    applicability: [ring2-research]
+    source_refs: [M4, M5, SDD-0.3-S6]
+    priority: P2
+    approval_status: approved
+    implementation_status: not_started
+    verification_status: not_started
+    acceptance_criteria: "16 GB+ dev-only; must beat frozen 1.5B on 48/30 gate; never blocks standalone v1.0."
+    verification_method: "Deferred until post-v1.0"

@@ -1,0 +1,45 @@
+schema_version: "1.0"
+
+release_gates:
+  plugin_v04:
+    cargo_test_pass: true
+    agy_strict_validate_errors: 0
+    agy_strict_validate_warnings: 0
+    python_runtime_required: false
+    codex_runtime_required: false
+    agent_callable_approval: false
+
+  standalone_v1:
+    milestone: M6
+    required_milestones: [M3, M3a]
+    adaptation:
+      improved_discordant_pairs_min: 6
+      regressed_discordant_pairs_max: 0
+      mcnemar_p_max_exclusive: 0.05
+    retention:
+      cases: 30
+      regressions_max: 0
+    grounding:
+      unsupported_verified_verdicts_max: 0
+    runtime:
+      clean_machine_ram_gb: 8
+      peak_rss_gb_max: 2.2
+      consecutive_reviews: 5
+    packaging:
+      offline: true
+      python_runtime_required: false
+      sha256_manifest_required: true
+      license_required: true
+      notice_required: true
+
+  shared_core_convergence:
+    requires_adr: true
+    plugin_cargo_test_pass: true
+    standalone_cargo_test_pass: true
+    python_cli_parity_pass: true
+    schema_user_version: 2
+
+  ring2_research:
+    blocks_standalone_v1: false
+    min_dev_ram_gb: 16
+    must_beat_frozen_1_5b_on_48_30_gate: true

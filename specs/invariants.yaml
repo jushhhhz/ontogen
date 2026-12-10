@@ -1,0 +1,47 @@
+schema_version: "1.0"
+
+invariants:
+  - id: ONT-DB-001
+    source_refs: [ADR-002, ADR-004, C-01]
+    scope: [shared-core]
+    constraints:
+      schema_version: 2
+      event_log: append_only
+      write_transaction: "BEGIN IMMEDIATE"
+      snapshot_access: read_only
+    validator_ref: "ontogen-rs/crates/ontogen-core/src/db.rs::tests::test_schema_v2_and_snapshot_and_backup_restore"
+
+  - id: ONT-SEC-001
+    source_refs: [ADR-003]
+    scope: [shared-core, plugin, standalone]
+    constraints:
+      approval_actor: user
+      failure_taint: blocking
+      agent_callable_approval: false
+      agent_callable_rollback: false
+    validator_ref: "ontogen-core/tests/integration.rs::test_mcp_stdio_rpc_roundtrip"
+
+  - id: ONT-PERF-001
+    source_refs: [M-02]
+    scope: [standalone]
+    constraints:
+      snapshot_latency_ms:
+        operator: lt
+        value: 5
+      close_before_inference: true
+    validator_ref: "pilots/phase1-verify-smoke/acceptance_report.json::5_concurrent_lock_free"
+
+  - id: ONT-PACKAGE-001
+    source_refs: [ADR-007]
+    scope: [plugin, standalone]
+    constraints:
+      python_runtime_required: false
+    validator_ref: "Ontogen-Antigravity-0.4.0-win-x64.zip"
+
+  - id: ONT-PLUGIN-001
+    source_refs: [ADR-005]
+    scope: [plugin]
+    constraints:
+      codex_runtime_required: false
+      root_plugin_manifest_count: 1
+    validator_ref: "agy plugin validate --strict"

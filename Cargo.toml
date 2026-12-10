@@ -1,0 +1,19 @@
+[workspace]
+members = [
+    "crates/ontogen-core",
+    "crates/ontogen-inference",
+    "crates/ontogen-mcp",
+    "crates/ontogen-cli",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.5.0-dev"
+edition = "2024"
+license = "MIT"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

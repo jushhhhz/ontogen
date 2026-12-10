@@ -1,0 +1,10 @@
+[package]
+name = "ontogen-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Stdio MCP server and embedded MCP App review UI for Ontogen."
+
+[dependencies]
+ontogen-core = { path = "../ontogen-core" }
+serde_json = "1"

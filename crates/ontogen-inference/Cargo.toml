@@ -1,0 +1,17 @@
+[package]
+name = "ontogen-inference"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Standalone Ring 1 llama.cpp sidecar, line-tagged slicer, span validator, and memory/blob persistence."
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+ontogen-core = { path = "../ontogen-core" }
+rusqlite = { version = "0.37", features = ["bundled", "backup"] }
+serde_json = "1"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"

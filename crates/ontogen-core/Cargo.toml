@@ -1,0 +1,19 @@
+[package]
+name = "ontogen-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Shared Ring 0 SQLite v2 event registry, recipe lifecycle, backup/restore, and mechanical verification."
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+globset = "0.4"
+regex = "1"
+rusqlite = { version = "0.37", features = ["bundled", "backup"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"

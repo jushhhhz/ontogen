@@ -1,0 +1,21 @@
+[package]
+name = "ontogen-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Unified Ontogen CLI binary."
+
+[[bin]]
+name = "ontogen"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+ontogen-core = { path = "../ontogen-core" }
+ontogen-inference = { path = "../ontogen-inference" }
+ontogen-mcp = { path = "../ontogen-mcp" }
+serde_json = "1"
+
+[dev-dependencies]
+rusqlite = { version = "0.37", features = ["bundled"] }
+tempfile = "3"
