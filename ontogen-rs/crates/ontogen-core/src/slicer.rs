@@ -141,7 +141,10 @@ fn validate_single_span(
         let Some(e_num) = end_s.strip_prefix('L').and_then(|n| n.parse::<usize>().ok()) else {
             return false;
         };
-        return s_num >= 1 && s_num <= e_num && e_num <= max_line;
+        return s_num >= 1
+            && s_num <= e_num
+            && e_num <= max_line
+            && (s_num..=e_num).all(|n| valid_spans.contains(&format_line_tag(fid, n)));
     }
     false
 }

@@ -197,6 +197,8 @@ enum Commands {
         max_tokens: usize,
         #[arg(long)]
         no_memory: bool,
+        #[arg(long, default_value = "8gb", help = "Hardware profile: auto, 8gb (1.5B), or 16gb (3B with 1.5B fallback)")]
+        profile: String,
     },
     #[command(about = "Promote a recorded feedback correction into a scoped memory")]
     Remember {
@@ -350,6 +352,7 @@ fn run(cli: Cli) -> Result<Value> {
             ctx_size,
             max_tokens,
             no_memory,
+            profile,
         } => {
             return cmd_verify(
                 &workspace,
@@ -365,6 +368,7 @@ fn run(cli: Cli) -> Result<Value> {
                 *ctx_size,
                 *max_tokens,
                 *no_memory,
+                profile,
             );
         }
         Commands::Remember {

@@ -1,0 +1,11 @@
+{
+  "name": "ontogen-standalone",
+  "version": "1.1.0",
+  "description": "Thin zero-Codex Antigravity bridge for Ontogen AI Standalone (native Rust Ring 0 + llama.cpp Ring 1)",
+  "rules": [
+    "rules/AGENTS.md"
+  ],
+  "skills": [
+    "skills/ontogen-standalone"
+  ]
+}

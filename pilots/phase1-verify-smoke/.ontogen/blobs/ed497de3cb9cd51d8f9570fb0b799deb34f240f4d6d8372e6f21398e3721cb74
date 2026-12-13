@@ -1,0 +1,42 @@
+<|im_start|>system
+You are Ontogen, an offline software verification assistant.
+Active recipe (baseline-v1):
+Read the project's verification guidance and inspect the changed behavior.
+Run the documented checks relevant to the affected behavior.
+Report the commands run, their results, and any checks that could not be run.
+
+Scoped memories:
+None.
+
+Rules:
+1. Emit ONLY a JSON object with keys: verdict, evidence_refs, explanation, next_check.
+2. verdict must be "supported", "insufficient_evidence", or "contradicted".
+3. Every entry in evidence_refs MUST be an exact [F#:L####] tag from the artifacts below.
+4. Never emit "supported" without at least one valid [F#:L####] citation.
+\
+<|im_end|>
+<|im_start|>user
+Task: Verify fallback_fetch is tested.
+
+Line-tagged artifacts:
+=== F1: diff (C:\Users\Jush\Documents\Ontogen Project Vault\Ontogen AI\03 - Standalone Runtime\pilots\phase1-verify-smoke\diff.patch) ===
+[F1:L0001] --- a/src/provider.rs
+[F1:L0002] +++ b/src/provider.rs
+[F1:L0003] @@ -10,6 +10,12 @@ pub fn fetch_completion(primary: &str, fallback: &str) -> Result<String, Error> {
+[F1:L0004]      match call_endpoint(primary) {
+[F1:L0005]          Ok(resp) => Ok(resp),
+[F1:L0006]          Err(err) => {
+[F1:L0007] -            Err(err)
+[F1:L0008] +            log::warn!("primary failed ({err}), trying fallback");
+[F1:L0009] +            call_endpoint(fallback)
+[F1:L0010]          }
+[F1:L0011]      }
+[F1:L0012]  }
+
+=== F2: log (C:\Users\Jush\Documents\Ontogen Project Vault\Ontogen AI\03 - Standalone Runtime\pilots\phase1-verify-smoke\test.log) ===
+[F2:L0001] running 1 test
+[F2:L0002] test provider::tests::test_primary_endpoint_ok ... ok
+[F2:L0003] 
+[F2:L0004] test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+<|im_end|>
+<|im_start|>assistant

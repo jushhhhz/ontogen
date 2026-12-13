@@ -8,7 +8,8 @@ use crate::dispatcher::acquire_foreground_lease;
 use crate::envelope::{apply_declarative_validators, parse_recipe_envelope};
 use crate::error::Result;
 use crate::sidecar::{
-    ManagedSidecar, SidecarConfig, parse_loopback_port, resolve_sidecar_paths, run_completion,
+    ManagedSidecar, SidecarConfig, parse_loopback_port, resolve_profile_model,
+    resolve_sidecar_paths, run_completion, verify_sidecar_manifest,
 };
 use crate::slicer::{ArtifactInput, build_line_tagged_context, validate_verify_response};
 use crate::standalone_db::{
@@ -31,6 +32,7 @@ pub fn cmd_verify(
     ctx_size: usize,
     max_tokens: usize,
     no_memory: bool,
+    profile: &str,
 ) -> Result<Value> {
     let t_total = Instant::now();
     let _fg_lease = acquire_foreground_lease(workspace)?;
@@ -126,7 +128,10 @@ Line-tagged artifacts:\n{}\n\
     );
 
     // 5. Resolve sidecar & run inference
-    let (llama_bin, model_path) = resolve_sidecar_paths(llama_bin_arg, model_arg)?;
+    let (llama_bin, _) = resolve_sidecar_paths(llama_bin_arg, model_arg)?;
+    let prof_res = resolve_profile_model(profile, model_arg)?;
+    let model_path = prof_res.model_path.clone();
+    verify_sidecar_manifest(&llama_bin, &model_path)?;
     let model_sha256 = file_sha256(&model_path)?;
     let model_bytes = std::fs::metadata(&model_path)?.len();
     let model_name = model_path
@@ -249,6 +254,9 @@ Fix it using only exact [F#:L####] tags present in the artifacts.<|im_end|>\n<|i
             "recipe_revision": recipe_rev,
             "model_name": model_name,
             "model_sha256": model_sha256,
+            "profile_requested": prof_res.requested,
+            "profile_effective": prof_res.effective,
+            "profile_fallback_note": prof_res.fallback_note,
             "memory_ids": memory_ids,
             "snapshot_ms": snap["snapshot_ms"],
         },

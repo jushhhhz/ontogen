@@ -45,6 +45,113 @@ pub fn parse_loopback_port(url: &str) -> Result<u16> {
         .map_err(|_| OntogenError::new(format!("Invalid port in server_url: {port_s}")))
 }
 
+pub const MODEL_15B: &str = "models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf";
+pub const MODEL_3B: &str = "models/qwen2.5-coder-3b-instruct-q4_k_m.gguf";
+
+pub fn sidecar_bin_rel() -> &'static str {
+    if cfg!(windows) {
+        "cpu/llama-server.exe"
+    } else {
+        "cpu/llama-server"
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ProfileResolution {
+    pub requested: String,
+    pub effective: String,
+    pub model_path: PathBuf,
+    pub fallback_note: Option<String>,
+}
+
+pub fn resolve_profile_model(
+    profile: &str,
+    explicit_model: Option<&Path>,
+) -> Result<ProfileResolution> {
+    if !matches!(profile, "auto" | "8gb" | "16gb") {
+        return Err(OntogenError::new(format!(
+            "Invalid profile '{profile}'. Expected 'auto', '8gb', or '16gb'."
+        )));
+    }
+    if let Some(p) = explicit_model {
+        if !p.is_file() {
+            return Err(OntogenError::new(format!(
+                "Missing GGUF model at {}.",
+                p.display()
+            )));
+        }
+        return Ok(ProfileResolution {
+            requested: profile.to_string(),
+            effective: profile.to_string(),
+            model_path: p.to_path_buf(),
+            fallback_note: None,
+        });
+    }
+    if let Ok(env_p) = std::env::var("ONTOGEN_MODEL") {
+        let p = PathBuf::from(env_p);
+        if !p.is_file() {
+            return Err(OntogenError::new(format!(
+                "Missing GGUF model at {}.",
+                p.display()
+            )));
+        }
+        return Ok(ProfileResolution {
+            requested: profile.to_string(),
+            effective: profile.to_string(),
+            model_path: p,
+            fallback_note: None,
+        });
+    }
+
+    match profile {
+        "8gb" => Ok(ProfileResolution {
+            requested: "8gb".to_string(),
+            effective: "8gb".to_string(),
+            model_path: find_sidecar_asset(MODEL_15B)?,
+            fallback_note: None,
+        }),
+        "16gb" => {
+            if let Ok(p3b) = find_sidecar_asset(MODEL_3B) {
+                Ok(ProfileResolution {
+                    requested: "16gb".to_string(),
+                    effective: "16gb".to_string(),
+                    model_path: p3b,
+                    fallback_note: None,
+                })
+            } else {
+                Ok(ProfileResolution {
+                    requested: "16gb".to_string(),
+                    effective: "8gb".to_string(),
+                    model_path: find_sidecar_asset(MODEL_15B)?,
+                    fallback_note: Some(
+                        "3B GGUF not installed; fell back to 8gb (1.5B Q4_K_M) profile."
+                            .to_string(),
+                    ),
+                })
+            }
+        }
+        _ => {
+            let env_prof = std::env::var("ONTOGEN_PROFILE").unwrap_or_default();
+            if env_prof != "8gb" {
+                if let Ok(p3b) = find_sidecar_asset(MODEL_3B) {
+                    return Ok(ProfileResolution {
+                        requested: "auto".to_string(),
+                        effective: "16gb".to_string(),
+                        model_path: p3b,
+                        fallback_note: None,
+                    });
+                }
+            }
+            Ok(ProfileResolution {
+                requested: "auto".to_string(),
+                effective: "8gb".to_string(),
+                model_path: find_sidecar_asset(MODEL_15B)?,
+                fallback_note: None,
+            })
+        }
+    }
+}
+
 pub fn resolve_sidecar_paths(
     explicit_bin: Option<&Path>,
     explicit_model: Option<&Path>,
@@ -54,15 +161,7 @@ pub fn resolve_sidecar_paths(
     } else if let Ok(env_p) = std::env::var("ONTOGEN_LLAMA_BIN") {
         PathBuf::from(env_p)
     } else {
-        find_sidecar_asset("sidecar/cpu/llama-server.exe")?
-    };
-
-    let model = if let Some(p) = explicit_model {
-        p.to_path_buf()
-    } else if let Ok(env_p) = std::env::var("ONTOGEN_MODEL") {
-        PathBuf::from(env_p)
-    } else {
-        find_sidecar_asset("sidecar/models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")?
+        find_sidecar_asset(sidecar_bin_rel())?
     };
 
     if !bin.is_file() {
@@ -71,14 +170,9 @@ pub fn resolve_sidecar_paths(
             bin.display()
         )));
     }
-    if !model.is_file() {
-        return Err(OntogenError::new(format!(
-            "Missing GGUF model at {}.",
-            model.display()
-        )));
-    }
-    verify_sidecar_manifest(&bin, &model)?;
-    Ok((bin, model))
+    let prof = resolve_profile_model("8gb", explicit_model)?;
+    verify_sidecar_manifest(&bin, &prof.model_path)?;
+    Ok((bin, prof.model_path))
 }
 
 pub fn verify_sidecar_manifest(bin: &Path, model: &Path) -> Result<()> {
@@ -95,10 +189,13 @@ pub fn verify_sidecar_manifest(bin: &Path, model: &Path) -> Result<()> {
     let Some(assets) = parsed.get("assets").and_then(|x| x.as_object()) else {
         return Ok(());
     };
-    for (key, path) in [
-        ("cpu/llama-server.exe", bin),
-        ("models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf", model),
-    ] {
+    let bin_key = sidecar_bin_rel();
+    let model_name = model
+        .file_name()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let model_key = format!("models/{model_name}");
+    for (key, path) in [(bin_key, bin), (model_key.as_str(), model)] {
         if let Some(expected) = assets
             .get(key)
             .and_then(|e| e.get("sha256"))
@@ -128,17 +225,41 @@ fn find_sidecar_asset(rel: &str) -> Result<PathBuf> {
             return Ok(cand);
         }
     }
-    if let Ok(exe) = std::env::current_exe() {
-        for anc in exe.ancestors().skip(1) {
-            let cand = anc.join(rel);
+    #[cfg(unix)]
+    {
+        if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
+            let cand = PathBuf::from(xdg).join("ontogen").join("sidecar").join(rel);
+            if cand.is_file() {
+                return Ok(cand);
+            }
+        }
+        if let Ok(home) = std::env::var("HOME") {
+            let cand = PathBuf::from(home)
+                .join(".local")
+                .join("share")
+                .join("ontogen")
+                .join("sidecar")
+                .join(rel);
             if cand.is_file() {
                 return Ok(cand);
             }
         }
     }
+    if let Ok(exe) = std::env::current_exe() {
+        for anc in exe.ancestors().skip(1) {
+            let cand = anc.join("sidecar").join(rel);
+            if cand.is_file() {
+                return Ok(cand);
+            }
+            let cand2 = anc.join(rel);
+            if cand2.is_file() {
+                return Ok(cand2);
+            }
+        }
+    }
     if let Ok(cwd) = std::env::current_dir() {
         for anc in cwd.ancestors() {
-            let cand = anc.join(rel);
+            let cand = anc.join("sidecar").join(rel);
             if cand.is_file() {
                 return Ok(cand);
             }

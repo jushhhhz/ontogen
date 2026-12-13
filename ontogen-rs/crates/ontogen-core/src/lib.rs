@@ -344,4 +344,17 @@ mod tests {
         }
         assert!(!is_foreground_active(tmp.path()));
     }
+
+    #[test]
+    fn test_profile_routing_8gb_16gb_fallback() {
+        use crate::sidecar::resolve_profile_model;
+        assert!(resolve_profile_model("32gb", None).is_err());
+
+        let tmp = TempDir::new().unwrap();
+        let explicit = tmp.path().join("custom.gguf");
+        std::fs::write(&explicit, b"gguf").unwrap();
+        let res = resolve_profile_model("16gb", Some(&explicit)).unwrap();
+        assert_eq!(res.effective, "16gb");
+        assert!(res.fallback_note.is_none());
+    }
 }
