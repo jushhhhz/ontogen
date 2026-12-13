@@ -5,9 +5,11 @@ use clap::{Parser, Subcommand};
 use ontogen_advisor::audit::{AuditDepth, AuditSchedulingPolicy};
 use ontogen_advisor::changelog::{append_journal_event, detect_git_change_event, reconcile_changelog};
 use ontogen_advisor::discovery::discover_project;
+use ontogen_advisor::ontogen_bridge::{propose_qualified_experience, run_ontogen_verification};
 use ontogen_advisor::queue::{
     dispatch_next_audit, is_paused, read_queue, run_hook_stop, set_paused,
 };
+use ontogen_core::DEFAULT_WORKFLOW;
 use ontogen_advisor::report::render_markdown_report;
 use ontogen_advisor::{AssessOptions, assess_workspace};
 
@@ -66,6 +68,30 @@ enum Commands {
         #[arg(long, default_value = ".")]
         workspace: PathBuf,
     },
+    Verify {
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+        #[arg(long, default_value = DEFAULT_WORKFLOW)]
+        workflow: String,
+        #[arg(long)]
+        record_receipt: bool,
+    },
+    Learn {
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+        #[arg(long, default_value = DEFAULT_WORKFLOW)]
+        workflow: String,
+        #[arg(long)]
+        summary: String,
+        #[arg(long)]
+        diagnosis: String,
+        #[arg(long)]
+        recipe: PathBuf,
+        #[arg(long, num_args = 1.., default_values_t = vec!["*".to_string()])]
+        applies_to: Vec<String>,
+        #[arg(long)]
+        operation_id: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
@@ -89,6 +115,38 @@ fn main() -> ExitCode {
         } => run_changelog(&workspace, reconcile, record_change),
         Commands::Audit { action, workspace } => run_audit_cmd(&action, &workspace),
         Commands::Hook { event, workspace } => run_hook_cmd(&event, &workspace),
+        Commands::Verify {
+            workspace,
+            workflow,
+            record_receipt,
+        } => {
+            let receipt = run_ontogen_verification(&workspace, &workflow, None, record_receipt);
+            serde_json::to_string_pretty(&receipt)
+                .map(|s| println!("{s}"))
+                .map_err(Into::into)
+        }
+        Commands::Learn {
+            workspace,
+            workflow,
+            summary,
+            diagnosis,
+            recipe,
+            applies_to,
+            operation_id,
+        } => propose_qualified_experience(
+            &workspace,
+            &workflow,
+            &summary,
+            &diagnosis,
+            &recipe,
+            &applies_to,
+            operation_id.as_deref(),
+        )
+        .and_then(|res| {
+            serde_json::to_string_pretty(&res)
+                .map(|s| println!("{s}"))
+                .map_err(Into::into)
+        }),
     };
 
     match res {
