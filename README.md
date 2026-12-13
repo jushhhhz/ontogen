@@ -1,6 +1,60 @@
+<div align="center">
+
 # Ontogen
 
-**Regulated, fixed-weight procedural adaptation** built on one native Rust Ring 0 core (`ontogen-core`) supporting three distinct, independently packaged products: **Ontogen AI**, **Ontogen Plugin**, and **Ontogen Advisor**.
+**One local Rust core. Three focused tools that turn hard-won lessons into verifiable, reversible workflows—without retraining a model.**
+
+![Rust 2024](https://img.shields.io/badge/Rust-2024-orange)
+![SQLite v2](https://img.shields.io/badge/SQLite-Schema%20v2-blue)
+![Tests 22/22](https://img.shields.io/badge/Workspace%20Tests-22%2F22%20Passing-brightgreen)
+![License MIT](https://img.shields.io/badge/License-MIT-lightgrey)
+![Status Private Research](https://img.shields.io/badge/Status-Private%20Research-informational)
+
+</div>
+
+---
+
+## Why Ontogen?
+
+- **Stop repeating the same mistakes:** Capture a real failure once, turn it into a scoped check or procedure, and run it automatically where it applies.
+- **No silent self-modification:** Every candidate adaptation is isolated, evaluated, and **blocked from approval if any failure is recorded**—only *you* can approve or roll back.
+- **Zero vendor lock-in:** Your recipes, decisions, and evidence live in a local, append-only SQLite registry (`.ontogen/registry.sqlite3`) and portable JSON exports (`.ontogen/active.json`) that survive model and provider changes.
+
+---
+
+## Meet the Suite
+
+### 1. Ontogen AI *(Standalone Local Runtime)*
+> **Your offline, local-first assistant and verification engine.**
+
+Built in `crates/ontogen-inference`, **Ontogen AI** pairs Ring 0's event-sourced registry with a pinned `llama.cpp` AVX2 CPU sidecar (Ring 1) for **fixed-weight procedural adaptation**:
+- **Grounded by design:** Deterministic `[F#:L####]` line-tagged context slicing and GBNF-constrained 4-field JSON output—every cited line range is validated against the exact excerpt sent to the model.
+- **Lock-free & portable:** Takes a `<5 ms` read-only SQLite snapshot before inference and stores content-addressed artifacts in `.ontogen/standalone.sqlite3` + `.ontogen/blobs/<sha256>`.
+- **Current status:** Local `Qwen2.5-Coder-1.5B-Instruct Q4_K_M` is held **`advisory_only`** and the `standalone_v1` (`48/30`) release gate is **`deferred_pending_model_selection`** (`specs/release-gates.yaml`).
+
+---
+
+### 2. Ontogen Plugin *(Antigravity Verification Control Plane)*
+> **Catch regressions inside your IDE before they ship.**
+
+Built in `crates/ontogen-mcp` + `crates/ontogen-cli`, **Ontogen Plugin** is a single native executable (`ontogen`) with **zero Python runtime** (`ADR-007`) and **zero Codex coupling** (`ADR-005`):
+- **Embedded MCP App Review UI:** Inspect unified diffs, 15-item anti-bloat metrics, and paired evaluations directly in Antigravity (`ui://ontogen/review.html`), with app-only approve/rollback controls.
+- **Hybrid `verify`:** Combines deterministic mechanical checks (`command` + pure-Rust `forbid_regex`) with behavioral rubrics—reporting explicit decisions (`not_applicable`, `unverified`, `inconclusive`, `failed`, `passed`).
+- **Portable & measurable:** Share declarative checks across repos via `.ontogen/active.json` (with `command_ref` SHA-256 verification), track live efficacy with `telemetry`, and bootstrap in seconds with `init --preset` (`python-persistence`, `appsec-cwe`, `rust-workspace`).
+
+---
+
+### 3. Ontogen Advisor *(Independent Critic, Auditor, Architect & Mentor)*
+> **The teammate that challenges assumptions and keeps your project honest.**
+
+Built in `crates/ontogen-advisor` and shipped as a standalone global Antigravity plugin (`distributions/advisor`, **`v0.1.0`**), **Ontogen Advisor** provides:
+- **4-Mode Reviews (`/advisor`):** Separates **Auditor** (observed facts vs. unknowns), **Critic** (riskiest assumption or confound), **Architect** (concrete options + residual risks), and **Mentor** (one check you can run yourself).
+- **Honest Structural Coverage:** Explicitly reports **`coverage_mode: structural_only`**—never pretending a file scan proves behavioral alignment.
+- **Drift & Queue Discipline:** Uses working-content SHA-256 fingerprinting (`HEAD:fingerprint`), requires explicit `status: approved` headers for spec authority, and executes real `assess_workspace` runs with `report_sha256` binding in its AAE queue.
+
+---
+
+## Architecture at a Glance
 
 ```mermaid
 flowchart TB
@@ -12,41 +66,20 @@ flowchart TB
 
 ---
 
-## 1. Ontogen AI (Standalone Local Runtime)
+## Quick Start
 
-**Ontogen AI** is an offline, local-first verification and personal continuity runtime designed to learn from authorized in-app experience without modifying neural model weights.
+```powershell
+# Run the full workspace test suite (offline, locked)
+cargo test --workspace --offline --locked
 
-- **How it works:** Combines Ring 0's event-sourced SQLite registry (`.ontogen/registry.sqlite3`) with Ring 1 (`crates/ontogen-inference`): a pinned `llama.cpp` AVX2 CPU sidecar, deterministic `[F#:L####]` line-tagged context slicing, GBNF-constrained 4-field JSON output, and `.ontogen/standalone.sqlite3` + content-addressed `.ontogen/blobs/<sha256>`.
-- **Current status:** Local `Qwen2.5-Coder-1.5B-Instruct Q4_K_M` is held **`advisory_only`** and the `standalone_v1` (`48/30`) release gate is **`deferred_pending_model_selection`** (`specs/release-gates.yaml`).
+# Run Ontogen mechanical verification in a workspace
+ontogen verify --workflow code-verification
 
----
+# Run an on-demand structural assessment with Ontogen Advisor
+ontogen-advisor assess --workspace . --json
+```
 
-## 2. Ontogen Plugin (Antigravity Verification Control Plane)
-
-**Ontogen Plugin** brings Ontogen's experience-driven verification loop directly into Antigravity so mistakes found once become repeatable, scoped checks on future changes.
-
-- **How it works:** Ships a single native executable (`ontogen`) with zero Python runtime dependency (`ADR-007`) and zero Codex coupling (`ADR-005`), exposing both the unified CLI and a stdio MCP server (`ontogen --mcp`, `crates/ontogen-mcp`) with an embedded MCP App Review UI (`ui://ontogen/review.html`).
-- **Key capabilities:**
-  - **Hybrid `verify`:** Runs deterministic mechanical checks (`command` and pure-Rust `forbid_regex`) alongside behavioral rubrics, reporting explicit decisions (`not_applicable`, `unverified`, `inconclusive`, `failed`, `passed`).
-  - **Portable Declarative Recipes (`.ontogen/active.json`):** Transfers `forbid_regex` checks and `command_ref` SHA-256 digests safely across workspaces without executing untrusted imported shell commands.
-  - **Lifecycle & Telemetry:** `init --preset` (`python-persistence`, `appsec-cwe`, `rust-workspace`), fail-open `Stop` hook, `suggest-globs`, and `record-run` / `telemetry`.
-
----
-
-## 3. Ontogen Advisor (Independent Critic, Auditor, Architect & Mentor)
-
-**Ontogen Advisor** is an independent engineering critic and specification auditor that challenges assumptions, tracks workspace drift, and prevents silent self-certification.
-
-- **How it works:** Implemented in `crates/ontogen-advisor` and packaged as a standalone global Antigravity plugin (`distributions/advisor`, `v0.1.0` shipped).
-- **4-Mode Discipline:** Every review separates **Auditor** (observed facts vs. unknowns), **Critic** (riskiest assumption or confound), **Architect** (concrete options + residual risks), and **Mentor** (one check the owner can verify independently).
-- **Key safeguards:**
-  - **Read-only by default** and **never** approves or rolls back Ontogen recipes (`ADR-003`).
-  - Explicitly reports **`coverage_mode: structural_only`**—never equating structural checks with behavioral alignment.
-  - Uses working-content SHA-256 fingerprinting (`HEAD:fingerprint`), requires explicit `status: approved` headers for spec authority, and executes real `assess_workspace` runs with `report_sha256` binding in its AAE queue.
-
----
-
-## Workspace Layout
+### Workspace Map
 
 | Path | Role |
 | :--- | :--- |
@@ -60,24 +93,10 @@ flowchart TB
 
 ---
 
-## Quick Start & Verification
+## Built on Strict Guarantees
 
-```powershell
-# Run the full workspace test suite (offline, locked)
-cargo test --workspace --offline --locked
-
-# Run Ontogen mechanical verification in a workspace
-ontogen verify --workflow code-verification
-
-# Run an on-demand structural assessment with Ontogen Advisor
-ontogen-advisor assess --workspace . --json
-```
-
----
-
-## Core Invariants
-- **SQLite Boundary (`ADR-002`, `ADR-004`, `ADR-010`):** `.ontogen/registry.sqlite3` is an append-only `events` log (`PRAGMA user_version = 2`, `BEGIN IMMEDIATE` writes, `?mode=ro` reads).
-- **Failure-Taint & Human Approval (`ADR-003`):** Any recorded candidate failure blocks approval; `approve` and `rollback` are strictly user-operated (never agent-callable via MCP).
-- **Unified `verify` (`ADR-009`):** Local inference is opt-in only, and mechanical failures are never overridden by LLM verdicts.
+- **Append-Only SQLite v2 (`ADR-002`, `ADR-004`, `ADR-010`):** `.ontogen/registry.sqlite3` uses `PRAGMA user_version = 2`, `BEGIN IMMEDIATE` writes, `?mode=ro` reads, and idempotent `operation_id`s.
+- **Human-Only Authority (`ADR-003`):** `approve` and `rollback` are never agent-callable via MCP; any recorded candidate failure blocks approval.
+- **Explicit Inference (`ADR-009`):** Local LLM verification is opt-in only, and mechanical failures are never overridden by LLM verdicts.
 
 Licensed under the [MIT License](Cargo.toml).
