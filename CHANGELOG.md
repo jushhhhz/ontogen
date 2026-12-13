@@ -4,18 +4,21 @@ All notable changes to the **Ontogen** monorepo (`ontogen-core`, `ontogen-infere
 
 ## [Unreleased]
 
+## [advisor-v0.1.2] - 2026-12-14
+
 ### Added
-- `ontogen-advisor`: Implemented `ADV-7` GitHub Actions release workflow (`.github/workflows/release-advisor.yml`) with SHA-256 manifest.
+- `ontogen-advisor`: Implemented `ADV-7` GitHub Actions release workflow (`.github/workflows/release-advisor.yml`) with SHA-256 manifest (`2cc9da4`).
 - `ontogen-advisor`: Implemented `ADV-6` isolated Arm A–D deterministic evaluation harness (`eval`) and baseline fixtures (`f50b10c`).
-- `release`: Added Antigravity plugin distribution (`distributions/plugin/`), GitHub Actions release workflow (`.github/workflows/release-plugin.yml`), and `scripts/publish-release.ps1` (`v0.4.1`, `f8e8935`).
 - `ontogen-advisor`: Implemented `ADV-5` Vision Guard (`external_spec_roots`, `detect_spec_conflicts`, and time-bounded controlled exceptions protecting `ADR-003`) (`ceab0ad`).
 - `ontogen-advisor`: Implemented `ADV-4` Ontogen verification receipt integration (`verify`) and qualified candidate recipe proposals (`learn`) enforcing `ADR-003` user-only approval (`8833c08`).
 - `ontogen-advisor`: Implemented `ADV-3` automated `.advisor/journal.jsonl` & idempotent `CHANGELOG.md` reconciliation (`5edc169`) and `ADV-2` debounced AAE dispatcher, `history.jsonl`, and `hooks.json` `Stop` hook (`c8d7d96`).
+- `release`: Added Antigravity plugin distribution (`distributions/plugin/`), GitHub Actions release workflow (`.github/workflows/release-plugin.yml`), and `scripts/publish-release.ps1` (`v0.4.1`, `f8e8935`).
 
 ### Changed
-- `docs`: Rewrote and polished `README.md` as a showcase for Ontogen, Ontogen Plugin, and Ontogen Advisor (`582539f`, `55f5dc6`).
+- `docs`: Rewrote and polished `README.md` with Ontogen Advisor download link, platform notes, and tester scope guide (`582539f`, `55f5dc6`).
 
 ### Fixed
+- `ontogen-advisor`: Matched canonical spec tokens (`PRD`, `TRD`, `SDD`, `ROADMAP`, etc.) across word boundaries in prefixed Markdown filenames (`fd393b4`).
 - `ontogen-core`, `ontogen-advisor`: Preserved declarative checks in `active.json` and executed real assessments in queue dispatch (`a90502f`).
 - `ontogen-core`: Drain `stdout` and `stderr` concurrently in `run_arm_case` to prevent pipe deadlock on verbose child processes (`a87d538`).
 

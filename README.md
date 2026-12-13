@@ -6,7 +6,7 @@
 
 ![Rust 2024](https://img.shields.io/badge/Rust-2024-orange)
 ![SQLite v2](https://img.shields.io/badge/SQLite-Schema%20v2-blue)
-![Tests 22/22](https://img.shields.io/badge/Workspace%20Tests-22%2F22%20Passing-brightgreen)
+![Tests 30/30](https://img.shields.io/badge/Workspace%20Tests-30%2F30%20Passing-brightgreen)
 ![License MIT](https://img.shields.io/badge/License-MIT-lightgrey)
 ![Status Private Research](https://img.shields.io/badge/Status-Private%20Research-informational)
 
@@ -80,6 +80,23 @@ agy plugin validate --strict .\ontogen-pkg\ontogen
 agy plugin install .\ontogen-pkg\ontogen
 ```
 
+### Download & Install (Ontogen Advisor — Windows x64 Preview)
+
+Download the standalone **Ontogen Advisor** Antigravity plugin (`advisor-v0.1.2`, zero Python dependency):
+
+- **Direct Download (`advisor-v0.1.2`):** [Ontogen-Advisor-0.1.2-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.2/Ontogen-Advisor-0.1.2-win-x64.zip)
+- **Release & Checksums (`SHA256SUMS.txt`):** [advisor-v0.1.2 Release](https://github.com/jushhhhz/ontogen/releases/tag/advisor-v0.1.2)
+
+```powershell
+Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.2/Ontogen-Advisor-0.1.2-win-x64.zip' -OutFile 'Ontogen-Advisor-0.1.2-win-x64.zip'
+Expand-Archive -Force .\Ontogen-Advisor-0.1.2-win-x64.zip .\advisor-pkg
+agy plugin validate --strict .\advisor-pkg\ontogen-advisor
+agy plugin install .\advisor-pkg\ontogen-advisor
+```
+
+- **Platform Support:** Prebuilt release zips target **Windows x64** (`ontogen-advisor.exe`, zero Python dependency). On **macOS/Linux**, build from source with `cargo build --release --locked -p ontogen-advisor`.
+- **Early-Tester Scope & Expectations:** The native binary provides deterministic structural checks (`coverage_mode: structural_only`), spec/PIM/roadmap indexing, `.advisor/journal.jsonl` + `CHANGELOG.md` reconciliation, AAE queue/hook scheduling, and Ontogen verification receipts. Deeper semantic criticism is provided by the host Antigravity agent via `/advisor`; live multi-repo LLM behavioral grading (`ADV-6`) is not yet completed.
+
 ---
 
 ## Quick Start
@@ -106,7 +123,8 @@ ontogen-advisor assess --workspace . --json
 | `crates/ontogen-advisor` | Native `ontogen-advisor` binary (workspace discovery, spec authority, `CHANGELOG.md` engine, AAE queue) |
 | `distributions/advisor` | Standalone Antigravity Advisor plugin bundle (`v0.1.0`) |
 | `distributions/plugin` | Standalone Antigravity Ontogen plugin bundle (packaged by GitHub Actions) |
-| `.github/workflows/release-plugin.yml` | Automated Windows x64 plugin release builder & publisher |
+| `.github/workflows/release-plugin.yml` | Automated Windows x64 Ontogen plugin release builder & publisher |
+| `.github/workflows/release-advisor.yml` | Automated Windows x64 Ontogen Advisor release builder & publisher |
 | `specs/` & `contracts/` | Machine-readable requirements, invariants, release gates, and schema/CLI contracts |
 
 ---
