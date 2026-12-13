@@ -216,11 +216,17 @@ fn is_spec_candidate(path: &Path, name: &str) -> bool {
         return true;
     }
 
-    const PREFIXES: &[&str] = &[
+    if !upper.ends_with(".MD") {
+        return false;
+    }
+
+    const TOKENS: &[&str] = &[
         "VISION", "PRINCIPLES", "PRD", "TRD", "SDD", "SRS", "ARCHITECTURE",
-        "ROADMAP", "TASKS", "AGENTS", "HANDOFF", "CHANGELOG", "README",
+        "ROADMAP", "TASKS", "AGENTS", "HANDOFF", "CHANGELOG", "README", "ADR",
     ];
-    PREFIXES.iter().any(|p| upper.starts_with(p)) && upper.ends_with(".MD")
+    upper
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|tok| TOKENS.contains(&tok))
 }
 
 fn read_git_head(root: &Path) -> Option<String> {

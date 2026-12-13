@@ -48,6 +48,43 @@ fn test_adv5_external_vault_spec_discovery() {
 }
 
 #[test]
+fn test_adv5_prefixed_obsidian_spec_filenames_discovered() {
+    let ws = TempDir::new().unwrap();
+    let vault = TempDir::new().unwrap();
+
+    fs::write(vault.path().join("Advisor PRD.md"), "# PRD\nstatus: approved\n").unwrap();
+    fs::write(vault.path().join("Advisor TRD.md"), "# TRD\nstatus: approved\n").unwrap();
+    fs::write(vault.path().join("Advisor SDD.md"), "# SDD\nstatus: approved\n").unwrap();
+    fs::write(vault.path().join("Advisor Implementation Roadmap.md"), "- [x] ADV-0\n").unwrap();
+
+    fs::create_dir_all(ws.path().join(".advisor")).unwrap();
+    let cfg = AdvisorConfig {
+        external_spec_roots: vec![vault.path().to_path_buf()],
+        ..AdvisorConfig::default()
+    };
+    fs::write(
+        ws.path().join(".advisor/config.json"),
+        serde_json::to_string_pretty(&cfg).unwrap(),
+    )
+    .unwrap();
+
+    let bundle = assess_workspace(
+        ws.path(),
+        &AssessOptions {
+            depth: AuditDepth::Level2TargetedAudit,
+            write_checkpoint: false,
+            quick: false,
+        },
+    )
+    .unwrap();
+
+    assert!(bundle.pim.has_prd);
+    assert!(bundle.pim.has_trd);
+    assert!(bundle.pim.has_sdd);
+    assert!(bundle.pim.has_roadmap);
+}
+
+#[test]
 fn test_adv5_spec_conflict_detection_ignores_superseded_and_flags_duplicate_approved() {
     let idx = SpecificationIndex {
         schema_version: "1.0".to_string(),
