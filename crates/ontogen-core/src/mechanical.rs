@@ -16,16 +16,17 @@ use crate::recipe::{active_recipe_info, count_checklist_items, write_shared_acti
 use crate::workspace::{path_matches_any, validate_workflow};
 use crate::{BASELINE_ID, DEFAULT_WORKFLOW, SOFT_CHAR_WARN, SOFT_ITEM_WARN};
 
-fn walk_files_matching(dir: &Path, root: &Path, matcher: &globset::GlobMatcher, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(dir) else { return };
-    for entry in entries.flatten() {
+fn walk_files_matching(dir: &Path, root: &Path, matcher: &globset::GlobMatcher, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_type()?.is_symlink() { continue; }
         let p = entry.path();
         if p.is_dir() {
             let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             if matches!(name, ".git" | ".ontogen" | "target" | "node_modules" | "__pycache__") {
                 continue;
             }
-            walk_files_matching(&p, root, matcher, out);
+            walk_files_matching(&p, root, matcher, out)?;
         } else if p.is_file() {
             if let Ok(rel) = p.strip_prefix(root) {
                 let norm = rel.to_string_lossy().replace('\\', "/");
@@ -35,6 +36,7 @@ fn walk_files_matching(dir: &Path, root: &Path, matcher: &globset::GlobMatcher, 
             }
         }
     }
+    Ok(())
 }
 
 pub fn run_mechanical_check(ws: &Path, check: &Value) -> Value {
@@ -52,23 +54,30 @@ pub fn run_mechanical_check(ws: &Path, check: &Value) -> Value {
             return json!({"id": cid, "description": desc, "passed": false, "elapsed_ms": 0, "detail": "Invalid regex"});
         };
         let mut files = Vec::new();
-        walk_files_matching(ws, ws, &glob.compile_matcher(), &mut files);
+        let incomplete = walk_files_matching(ws, ws, &glob.compile_matcher(), &mut files).is_err();
+        let mut checked = 0;
         let mut hits = Vec::new();
         for f in &files {
             if let Ok(txt) = fs::read_to_string(f) {
+                checked += 1;
                 if re.is_match(&txt) {
                     let rel = f.strip_prefix(ws).unwrap_or(f).to_string_lossy().replace('\\', "/");
                     hits.push(rel);
                 }
             }
         }
-        let passed = hits.is_empty();
-        let detail = if passed {
-            format!("Scanned {} file(s); 0 matches", files.len())
+        let required = fr.get("require_files").and_then(Value::as_bool).unwrap_or(false);
+        let decision = if !hits.is_empty() {
+            "failed"
+        } else if incomplete || checked != files.len() || (required && files.is_empty()) {
+            "inconclusive"
         } else {
-            format!("Forbidden pattern matched in: {}", hits.join(", "))
+            "passed"
         };
-        return json!({"id": cid, "description": desc, "passed": passed, "elapsed_ms": t0.elapsed().as_millis(), "detail": detail});
+        return json!({"id":cid,"description":desc,"passed":decision=="passed",
+            "decision":decision,"matched":files.len(),"checked":checked,"walk_incomplete":incomplete,
+            "hits":hits,"detail":format!("Checked {checked} of {} matched files", files.len()),
+            "elapsed_ms":t0.elapsed().as_millis()});
     }
 
     if let Some(arr) = check.get("command").and_then(|x| x.as_array()) {
@@ -83,7 +92,7 @@ pub fn run_mechanical_check(ws: &Path, check: &Value) -> Value {
                 cmd.arg(s);
             }
         }
-        cmd.current_dir(ws).stdout(Stdio::piped()).stderr(Stdio::piped());
+        cmd.current_dir(ws).stdout(Stdio::null()).stderr(Stdio::null());
         let mut child = match cmd.spawn() {
             Ok(c) => c,
             Err(e) => {
@@ -91,9 +100,9 @@ pub fn run_mechanical_check(ws: &Path, check: &Value) -> Value {
             }
         };
         let limit = Duration::from_secs(timeout_s);
-        loop {
+        let status = loop {
             match child.try_wait() {
-                Ok(Some(_)) => break,
+                Ok(Some(status)) => break status,
                 Ok(None) if t0.elapsed() >= limit => {
                     let _ = child.kill();
                     let _ = child.wait();
@@ -104,10 +113,11 @@ pub fn run_mechanical_check(ws: &Path, check: &Value) -> Value {
                     return json!({"id": cid, "description": desc, "passed": false, "elapsed_ms": t0.elapsed().as_millis(), "detail": e.to_string()});
                 }
             }
-        }
-        let out = child.wait_with_output().unwrap();
-        let code = out.status.code().unwrap_or(-1);
-        return json!({"id": cid, "description": desc, "passed": out.status.success(), "elapsed_ms": t0.elapsed().as_millis(), "detail": format!("exit={code}")});
+        };
+        let code = status.code().unwrap_or(-1);
+        return json!({"id": cid, "description": desc, "passed": status.success(),
+            "decision":if status.success() {"passed"} else {"failed"},
+            "elapsed_ms": t0.elapsed().as_millis(), "detail": format!("exit={code}")});
     }
 
     json!({"id": cid, "description": desc, "passed": false, "elapsed_ms": 0, "detail": "Unsupported check type"})
@@ -158,16 +168,21 @@ pub fn cmd_verify_mechanical(
 
     let t0 = Instant::now();
     let mut results = Vec::new();
-    let mut all_ok = true;
     if applicable {
         for chk in &checks {
-            let r = run_mechanical_check(ws, chk);
-            if !r.get("passed").and_then(|x| x.as_bool()).unwrap_or(false) {
-                all_ok = false;
+            let mut result = run_mechanical_check(ws, chk);
+            if result.get("decision").is_none() {
+                result["decision"] = json!("inconclusive");
             }
-            results.push(r);
+            results.push(result);
         }
     }
+    let decision = if !applicable { "not_applicable" }
+        else if results.is_empty() { "unverified" }
+        else if results.iter().any(|r| r["decision"] == "failed") { "failed" }
+        else if results.iter().all(|r| r["decision"] == "passed") { "passed" }
+        else { "inconclusive" };
+    let all_ok = decision == "passed";
     let elapsed_ms = t0.elapsed().as_millis() as u64;
 
     if record_receipt {
@@ -181,7 +196,12 @@ pub fn cmd_verify_mechanical(
                 "recipe_id": info.active_id,
                 "revision": info.revision_id,
                 "changed_files": changed.unwrap_or(&[]),
-                "caught_defect": !all_ok,
+                "caught_defect": false,
+                "applicable": applicable,
+                "decision": decision,
+                "configured_count": checks.len(),
+                "attempted_count": results.len(),
+                "outcomes": results.iter().map(|r| json!({"id":r["id"],"decision":r["decision"]})).collect::<Vec<_>>(),
                 "mechanical_passed": all_ok,
                 "elapsed_ms": elapsed_ms,
                 "note": "verify",
@@ -197,6 +217,7 @@ pub fn cmd_verify_mechanical(
         "revision": info.revision_id,
         "applicable": applicable,
         "all_mechanical_passed": all_ok,
+        "decision": decision,
         "mechanical_results": results,
         "behavioral_rubric": info.recipe,
         "elapsed_ms": elapsed_ms,
@@ -436,7 +457,7 @@ pub fn cmd_hook_stop(stdin_json: &str) -> Value {
         return json!({});
     }
     match cmd_verify_mechanical(ws, DEFAULT_WORKFLOW, None, false) {
-        Ok(res) if !res.get("all_mechanical_passed").and_then(|x| x.as_bool()).unwrap_or(true) => {
+        Ok(res) if res["decision"] == "failed" => {
             json!({
                 "decision": "continue",
                 "reason": format!("Ontogen mechanical verification failed: {}", res["mechanical_results"])

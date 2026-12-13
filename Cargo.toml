@@ -4,6 +4,7 @@ members = [
     "crates/ontogen-inference",
     "crates/ontogen-mcp",
     "crates/ontogen-cli",
+    "crates/ontogen-advisor",
 ]
 resolver = "2"
 

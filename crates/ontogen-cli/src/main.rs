@@ -514,7 +514,7 @@ fn run(cli: Cli) -> Result<Value> {
                             max_tokens,
                             no_memory,
                         )?;
-                        let local_ok = local.get("verdict").and_then(|x| x.as_str()) == Some("supported");
+                        let local_ok = local_supported(&local);
                         Ok(json!({
                             "mode": "hybrid",
                             "backend": "local",
@@ -556,6 +556,20 @@ fn run(cli: Cli) -> Result<Value> {
             }
         },
     }
+}
+
+fn local_supported(local: &Value) -> bool {
+    local["valid_spans"] == true && local["result"]["verdict"] == "supported"
+}
+
+#[test]
+fn local_contract() {
+    let mut value = json!({"valid_spans":true,"result":{"verdict":"supported"}});
+    assert!(local_supported(&value));
+    value["valid_spans"] = json!(false);
+    assert!(!local_supported(&value));
+    assert!(!local_supported(&json!({"verdict":"supported"})));
+    assert!(!local_supported(&json!({"valid_spans":true,"result":{"verdict":"contradicted"}})));
 }
 
 fn main() -> ExitCode {

@@ -43,17 +43,38 @@ pub fn migrate_if_needed(db_path: &Path) -> Result<Option<Value>> {
         return Ok(None);
     }
 
-    let backup_path = db_path.with_extension("sqlite3.pre-v2.bak");
-    if !backup_path.exists() {
+    // Pin the source against concurrent writers until the snapshot and migration finish.
+    let conn = open_rw(db_path)?;
+    conn.execute_batch("BEGIN IMMEDIATE")?;
+    let cur_uv = check_schema_version_ro(&conn)?;
+    if cur_uv == SCHEMA_VERSION {
+        conn.execute_batch("ROLLBACK")?;
+        return Ok(None);
+    }
+    let mut backup_path = db_path.with_extension("sqlite3.pre-v2.bak");
+    if backup_path.exists() {
+        backup_path = db_path.with_extension(format!("sqlite3.pre-v2.{}.bak", Uuid::new_v4()));
+    }
+    File::create_new(&backup_path)?;
+    {
         let src = open_ro(db_path)?;
         let mut dst = Connection::open(&backup_path)?;
         let backup = Backup::new(&src, &mut dst)?;
         backup.run_to_completion(100, Duration::from_millis(10), None)?;
     }
+    {
+        let saved = open_ro(&backup_path)?;
+        let integrity: String = saved.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        let count = |c: &Connection| -> rusqlite::Result<i64> {
+            let exists: bool = c.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='events')", [], |r| r.get(0))?;
+            if !exists { return Ok(0); }
+            c.query_row("SELECT COUNT(*) FROM events", [], |r| r.get(0))
+        };
+        if integrity != "ok" || check_schema_version_ro(&saved)? != cur_uv || count(&saved)? != count(&conn)? {
+            return Err(OntogenError::new("Legacy snapshot verification failed"));
+        }
+    }
     let backup_sha = file_sha256(&backup_path)?;
-
-    let conn = open_rw(db_path)?;
-    conn.execute_batch("BEGIN IMMEDIATE")?;
     if let Err(e) = ensure_schema(&conn) {
         let _ = conn.execute_batch("ROLLBACK");
         return Err(e);
