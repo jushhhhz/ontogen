@@ -1,0 +1,11 @@
+{
+  "ontogen-advisor-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "bin\\ontogen-advisor.exe hook stop",
+        "timeout": 10
+      }
+    ]
+  }
+}

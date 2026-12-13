@@ -2,14 +2,17 @@ use std::fs;
 use std::process::Command;
 
 use ontogen_advisor::audit::{
-    AuditDepth, AuditExecutionState, AuditQueueEntry, AuditRequest, AuditTrigger,
-    AuditUrgencyFactors, AuditUrgencyWeights,
+    AuditDepth, AuditExecutionState, AuditQueueEntry, AuditRequest, AuditSchedulingPolicy,
+    AuditTrigger, AuditUrgencyFactors, AuditUrgencyWeights,
 };
 use ontogen_advisor::changelog::{
     ChangeCategory, ChangeEvent, ChangeSignificance, append_journal_event, compute_change_id,
     read_journal_events, reconcile_changelog, sanitize_affected_files,
 };
-use ontogen_advisor::queue::{enqueue_audit, is_paused, read_queue, run_hook_stop, set_paused};
+use ontogen_advisor::queue::{
+    dispatch_next_audit, enqueue_audit, is_paused, read_audit_history, read_queue, run_hook_stop,
+    set_paused,
+};
 use tempfile::TempDir;
 
 #[test]
@@ -169,4 +172,74 @@ fn test_hook_stop_non_recursive_and_records_meaningful_change() {
     let res2 = run_hook_stop(root).unwrap();
     assert_eq!(res2["journal_recorded"], true);
     assert_eq!(res2["audit_enqueued"], true);
+}
+
+#[test]
+fn test_dispatch_debounce_bypass_stale_invalidation_and_history() {
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path();
+    let policy = AuditSchedulingPolicy::default();
+    let urgency = AuditUrgencyFactors::default()
+        .compute_urgency(&AuditUrgencyWeights::default(), false, false);
+
+    let e1 = AuditQueueEntry {
+        audit_id: "aud-d1".to_string(),
+        state: AuditExecutionState::Queued,
+        request: AuditRequest {
+            trigger: AuditTrigger::ChangeTriggered,
+            depth: AuditDepth::Level1MicroAudit,
+            bypass_delay: false,
+            rationale: "First".to_string(),
+            scope: vec!["src".to_string()],
+        },
+        urgency: urgency.clone(),
+        source_revision: "rev1".to_string(),
+    };
+    enqueue_audit(root, e1).unwrap();
+
+    // Dispatches at t=100
+    let r1 = dispatch_next_audit(root, "rev1", 100, &policy).unwrap();
+    assert!(r1.is_some());
+
+    // Enqueue second at rev1; blocked within 30s debounce at t=110
+    let e2 = AuditQueueEntry {
+        audit_id: "aud-d2".to_string(),
+        state: AuditExecutionState::Queued,
+        request: AuditRequest {
+            trigger: AuditTrigger::TimeBased,
+            depth: AuditDepth::Level1MicroAudit,
+            bypass_delay: false,
+            rationale: "Second".to_string(),
+            scope: vec!["src2".to_string()],
+        },
+        urgency: urgency.clone(),
+        source_revision: "rev1".to_string(),
+    };
+    enqueue_audit(root, e2).unwrap();
+    assert!(dispatch_next_audit(root, "rev1", 110, &policy).unwrap().is_none());
+
+    // Critical bypass dispatches immediately at t=115
+    let e_crit = AuditQueueEntry {
+        audit_id: "aud-crit".to_string(),
+        state: AuditExecutionState::Queued,
+        request: AuditRequest {
+            trigger: AuditTrigger::RiskTriggered,
+            depth: AuditDepth::Level2TargetedAudit,
+            bypass_delay: true,
+            rationale: "Critical".to_string(),
+            scope: vec!["auth".to_string()],
+        },
+        urgency,
+        source_revision: "rev1".to_string(),
+    };
+    enqueue_audit(root, e_crit).unwrap();
+    let r_crit = dispatch_next_audit(root, "rev1", 115, &policy).unwrap().unwrap();
+    assert!(r_crit.bypassed_delay);
+    assert_eq!(r_crit.audit_id, "aud-crit");
+
+    // Remaining rev1 entry is marked Superseded when dispatched at rev2
+    assert!(dispatch_next_audit(root, "rev2", 200, &policy).unwrap().is_none());
+    let q = read_queue(root).unwrap();
+    assert_eq!(q[1].state, AuditExecutionState::Superseded);
+    assert_eq!(read_audit_history(root).unwrap().len(), 2);
 }

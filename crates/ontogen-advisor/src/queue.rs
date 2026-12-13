@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::audit::{
-    AuditDepth, AuditExecutionState, AuditQueueEntry, AuditRequest, AuditTrigger,
-    AuditUrgencyFactors, AuditUrgencyWeights,
+    AuditDepth, AuditExecutionState, AuditQueueEntry, AuditRequest, AuditSchedulingPolicy,
+    AuditTrigger, AuditUrgencyFactors, AuditUrgencyWeights,
 };
 use crate::changelog::{append_journal_event, detect_git_change_event};
 use crate::discovery::discover_project;
@@ -17,6 +17,8 @@ use crate::Result;
 pub struct SchedulerState {
     pub paused: bool,
     pub updated_at: String,
+    #[serde(default)]
+    pub last_dispatch_epoch_secs: Option<u64>,
 }
 
 impl Default for SchedulerState {
@@ -24,8 +26,20 @@ impl Default for SchedulerState {
         Self {
             paused: false,
             updated_at: Utc::now().to_rfc3339(),
+            last_dispatch_epoch_secs: None,
         }
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AuditHistoryRecord {
+    pub audit_id: String,
+    pub completed_at: String,
+    pub trigger: AuditTrigger,
+    pub depth: AuditDepth,
+    pub source_revision: String,
+    pub coverage_mode: String,
+    pub bypassed_delay: bool,
 }
 
 pub fn read_queue(workspace_root: &Path) -> Result<Vec<AuditQueueEntry>> {
@@ -77,30 +91,134 @@ pub fn enqueue_audit(workspace_root: &Path, entry: AuditQueueEntry) -> Result<bo
     Ok(true)
 }
 
-pub fn set_paused(workspace_root: &Path, paused: bool) -> Result<SchedulerState> {
-    let audits_dir = workspace_root.join(".advisor").join("audits");
-    fs::create_dir_all(&audits_dir)?;
-    let state = SchedulerState {
-        paused,
-        updated_at: Utc::now().to_rfc3339(),
-    };
-    let path = audits_dir.join("scheduler-state.json");
-    let tmp = path.with_extension("tmp");
-    fs::write(&tmp, serde_json::to_string_pretty(&state)?.as_bytes())?;
-    fs::rename(&tmp, &path)?;
-    Ok(state)
-}
-
-pub fn is_paused(workspace_root: &Path) -> Result<bool> {
+pub fn read_scheduler_state(workspace_root: &Path) -> Result<SchedulerState> {
     let path = workspace_root
         .join(".advisor")
         .join("audits")
         .join("scheduler-state.json");
     if !path.exists() {
-        return Ok(false);
+        return Ok(SchedulerState::default());
     }
-    let state: SchedulerState = serde_json::from_str(&fs::read_to_string(&path)?)?;
-    Ok(state.paused)
+    Ok(serde_json::from_str(&fs::read_to_string(&path)?)?)
+}
+
+pub fn write_scheduler_state(workspace_root: &Path, state: &SchedulerState) -> Result<()> {
+    let audits_dir = workspace_root.join(".advisor").join("audits");
+    fs::create_dir_all(&audits_dir)?;
+    let path = audits_dir.join("scheduler-state.json");
+    let tmp = path.with_extension("tmp");
+    fs::write(&tmp, serde_json::to_string_pretty(state)?.as_bytes())?;
+    fs::rename(&tmp, &path)?;
+    Ok(())
+}
+
+pub fn set_paused(workspace_root: &Path, paused: bool) -> Result<SchedulerState> {
+    let mut state = read_scheduler_state(workspace_root)?;
+    state.paused = paused;
+    state.updated_at = Utc::now().to_rfc3339();
+    write_scheduler_state(workspace_root, &state)?;
+    Ok(state)
+}
+
+pub fn is_paused(workspace_root: &Path) -> Result<bool> {
+    Ok(read_scheduler_state(workspace_root)?.paused)
+}
+
+pub fn read_audit_history(workspace_root: &Path) -> Result<Vec<AuditHistoryRecord>> {
+    let path = workspace_root.join(".advisor").join("audits").join("history.jsonl");
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let content = fs::read_to_string(&path)?;
+    let mut out = Vec::new();
+    for line in content.lines() {
+        let t = line.trim();
+        if !t.is_empty() {
+            out.push(serde_json::from_str::<AuditHistoryRecord>(t)?);
+        }
+    }
+    Ok(out)
+}
+
+/// Dispatch the next eligible queued audit, enforcing debounce, concurrency, pause, and stale invalidation.
+pub fn dispatch_next_audit(
+    workspace_root: &Path,
+    current_revision: &str,
+    now_epoch_secs: u64,
+    policy: &AuditSchedulingPolicy,
+) -> Result<Option<AuditHistoryRecord>> {
+    let mut state = read_scheduler_state(workspace_root)?;
+    let mut queue = read_queue(workspace_root)?;
+
+    let running_count = queue
+        .iter()
+        .filter(|e| e.state == AuditExecutionState::Running)
+        .count();
+    if running_count >= policy.max_concurrent_audits {
+        return Ok(None);
+    }
+
+    for entry in &mut queue {
+        if entry.state == AuditExecutionState::Queued && entry.source_revision != current_revision {
+            entry.state = AuditExecutionState::Superseded;
+        }
+    }
+
+    let eligible_idx = queue.iter().position(|e| {
+        if e.state != AuditExecutionState::Queued {
+            return false;
+        }
+        let bypass = e.request.bypass_delay && policy.critical_violation_bypass;
+        if state.paused && !bypass {
+            return false;
+        }
+        if !bypass {
+            if let Some(last) = state.last_dispatch_epoch_secs {
+                if now_epoch_secs.saturating_sub(last) < policy.debounce_seconds {
+                    return false;
+                }
+            }
+        }
+        true
+    });
+
+    let Some(idx) = eligible_idx else {
+        write_queue(workspace_root, &queue)?;
+        return Ok(None);
+    };
+
+    let bypassed = queue[idx].request.bypass_delay && policy.critical_violation_bypass;
+    queue[idx].state = AuditExecutionState::Completed;
+    let record = AuditHistoryRecord {
+        audit_id: queue[idx].audit_id.clone(),
+        completed_at: Utc::now().to_rfc3339(),
+        trigger: queue[idx].request.trigger,
+        depth: queue[idx].request.depth,
+        source_revision: queue[idx].source_revision.clone(),
+        coverage_mode: "structural_only".to_string(),
+        bypassed_delay: bypassed,
+    };
+
+    let mut history = read_audit_history(workspace_root)?;
+    history.push(record.clone());
+    let audits_dir = workspace_root.join(".advisor").join("audits");
+    fs::create_dir_all(&audits_dir)?;
+    let hist_path = audits_dir.join("history.jsonl");
+    let mut buf = String::new();
+    for h in &history {
+        buf.push_str(&serde_json::to_string(h)?);
+        buf.push('\n');
+    }
+    let tmp = hist_path.with_extension("tmp");
+    fs::write(&tmp, buf.as_bytes())?;
+    fs::rename(&tmp, &hist_path)?;
+
+    state.last_dispatch_epoch_secs = Some(now_epoch_secs);
+    state.updated_at = Utc::now().to_rfc3339();
+    write_scheduler_state(workspace_root, &state)?;
+    write_queue(workspace_root, &queue)?;
+
+    Ok(Some(record))
 }
 
 /// Lightweight, fail-open active-session `Stop` hook handler.

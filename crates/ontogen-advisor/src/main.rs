@@ -2,9 +2,12 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use ontogen_advisor::audit::AuditDepth;
+use ontogen_advisor::audit::{AuditDepth, AuditSchedulingPolicy};
 use ontogen_advisor::changelog::{append_journal_event, detect_git_change_event, reconcile_changelog};
-use ontogen_advisor::queue::{is_paused, read_queue, run_hook_stop, set_paused};
+use ontogen_advisor::discovery::discover_project;
+use ontogen_advisor::queue::{
+    dispatch_next_audit, is_paused, read_queue, run_hook_stop, set_paused,
+};
 use ontogen_advisor::report::render_markdown_report;
 use ontogen_advisor::{AssessOptions, assess_workspace};
 
@@ -147,6 +150,16 @@ fn run_audit_cmd(action: &str, workspace: &PathBuf) -> ontogen_advisor::Result<(
         "pause" => serde_json::to_value(set_paused(workspace, true)?)?,
         "resume" => serde_json::to_value(set_paused(workspace, false)?)?,
         "queue" => serde_json::to_value(read_queue(workspace)?)?,
+        "dispatch" => {
+            let disc = discover_project(workspace)?;
+            let rev = disc.git_head.unwrap_or(disc.fingerprint);
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let rec = dispatch_next_audit(workspace, &rev, now, &AuditSchedulingPolicy::default())?;
+            serde_json::to_value(rec)?
+        }
         _ => serde_json::json!({
             "paused": is_paused(workspace)?,
             "queued_count": read_queue(workspace)?.len()
