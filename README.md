@@ -1,4 +1,4 @@
-# Ontogen AI — Standalone Runtime (`v1.0.0`)
+# Ontogen AI — Standalone Runtime (`v1.1.0`)
 
 Native **Rust Ring 0** (`ontogen-rs/`) + **C++/AVX2 Ring 1** (`llama.cpp` + frozen `Qwen2.5-Coder-1.5B-Instruct Q4_K_M`) implementing **Fixed-Weight Procedural Neuroplasticity** per [Ontogen Standalone SDD (Draft 0.3)](../01%20-%20Architecture%20%26%20SDD/Ontogen%20Standalone%20SDD%20(Draft%200.3).md).
 

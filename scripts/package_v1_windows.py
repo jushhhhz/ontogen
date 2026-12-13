@@ -28,7 +28,7 @@ def main() -> int:
     args = parser.parse_args()
 
     RELEASES_DIR.mkdir(parents=True, exist_ok=True)
-    name = "Ontogen-AI-1.0.0-win64-lite" if args.no_weights else "Ontogen-AI-1.0.0-win64"
+    name = "Ontogen-AI-1.1.0-win64-lite" if args.no_weights else "Ontogen-AI-1.1.0-win64"
     stage = RELEASES_DIR / name
     if stage.exists():
         shutil.rmtree(stage)

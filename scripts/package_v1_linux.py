@@ -26,7 +26,7 @@ def main() -> int:
     args = parser.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    name = "Ontogen-AI-1.0.0-linux-x86_64"
+    name = "Ontogen-AI-1.1.0-linux-x86_64"
     tar_path = args.out_dir / f"{name}.tar.gz"
 
     if args.bin and args.bin.is_file():

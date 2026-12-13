@@ -11,7 +11,7 @@ pub mod standalone_db;
 pub mod verify;
 pub mod workspace;
 
-pub const VERSION: &str = "1.0.0";
+pub const VERSION: &str = "1.1.0";
 pub const SCHEMA_VERSION: u32 = 2;
 pub const DEFAULT_WORKFLOW: &str = "code-verification";
 pub const BASELINE_ID: &str = "baseline-v1";
