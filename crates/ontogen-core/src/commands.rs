@@ -1081,17 +1081,26 @@ pub fn cmd_import_active(
             16_000,
         )?;
         let op_str = operation_id.map(|id| format!("{id}:{wf}"));
+        let mut import_payload = Map::new();
+        import_payload.insert("workflow".into(), json!(wf));
+        import_payload.insert("from".into(), json!(info.active_id));
+        import_payload.insert("to".into(), json!(target_active));
+        import_payload.insert(
+            "source_revision".into(),
+            json!(entry.get("revision").and_then(|x| x.as_str()).unwrap_or("")),
+        );
+        import_payload.insert(
+            "applies_to".into(),
+            entry.get("applies_to").cloned().unwrap_or_else(|| json!(["*"])),
+        );
+        import_payload.insert("recipe".into(), json!(rec_text));
+        if let Some(chks) = entry.get("checks").and_then(|x| x.as_array()) {
+            import_payload.insert("checks".into(), Value::Array(chks.clone()));
+        }
         let ev = record(
             db,
             "import",
-            json!({
-                "workflow": wf,
-                "from": info.active_id,
-                "to": target_active,
-                "source_revision": entry.get("revision").and_then(|x| x.as_str()).unwrap_or(""),
-                "applies_to": entry.get("applies_to").cloned().unwrap_or_else(|| json!(["*"])),
-                "recipe": rec_text,
-            }),
+            Value::Object(import_payload),
             op_str.as_deref(),
         )?;
         imported.push(ev);

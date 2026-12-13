@@ -152,7 +152,7 @@ fn run_audit_cmd(action: &str, workspace: &PathBuf) -> ontogen_advisor::Result<(
         "queue" => serde_json::to_value(read_queue(workspace)?)?,
         "dispatch" => {
             let disc = discover_project(workspace)?;
-            let rev = disc.git_head.unwrap_or(disc.fingerprint);
+            let rev = ontogen_advisor::queue::composite_revision(&disc);
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_secs())

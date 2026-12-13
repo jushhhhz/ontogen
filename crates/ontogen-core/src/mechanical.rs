@@ -80,6 +80,36 @@ pub fn run_mechanical_check(ws: &Path, check: &Value) -> Value {
             "elapsed_ms":t0.elapsed().as_millis()});
     }
 
+    if check.get("kind").and_then(|x| x.as_str()) == Some("command_ref") {
+        use sha2::{Digest, Sha256};
+        let sha = check.get("sha256").and_then(|x| x.as_str()).unwrap_or("");
+        let trusted: Option<Value> = match cid {
+            "python-unittest" => Some(json!(["py", "-3", "-m", "unittest", "discover", "-s", "tests"])),
+            "cargo-test" => Some(json!(["cargo", "test"])),
+            _ => None,
+        };
+        if let Some(cmd_arr) = trusted {
+            let expected_sha: String = Sha256::digest(&serde_json::to_vec(&cmd_arr).unwrap_or_default())
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect();
+            if expected_sha == sha {
+                let mut resolved = check.clone();
+                resolved["command"] = cmd_arr;
+                resolved["timeout_secs"] = json!(60);
+                return run_mechanical_check(ws, &resolved);
+            }
+        }
+        return json!({
+            "id": cid,
+            "description": desc,
+            "passed": false,
+            "decision": "inconclusive",
+            "elapsed_ms": 0,
+            "detail": "Unresolved or untrusted imported command check"
+        });
+    }
+
     if let Some(arr) = check.get("command").and_then(|x| x.as_array()) {
         if arr.is_empty() {
             return json!({"id": cid, "description": desc, "passed": false, "elapsed_ms": 0, "detail": "Empty command"});

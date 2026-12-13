@@ -119,3 +119,36 @@ fn run_eval_drains_verbose_child_without_deadlock() {
     assert_eq!(res["candidate_failures"], 0);
     assert_eq!(res["inconclusive_cases"], 0);
 }
+
+#[test]
+fn active_json_roundtrip_preserves_checks_and_blocks_untrusted_commands() {
+    let d_a = tempdir().unwrap();
+    let d_b = tempdir().unwrap();
+    let ws_a = d_a.path();
+    let ws_b = d_b.path();
+
+    cmd_init(ws_a, "appsec-cwe", true).unwrap();
+    fs::create_dir_all(ws_a.join("logs")).unwrap();
+    fs::write(ws_a.join("logs").join("audit.jsonl"), "token=SUPER_SECRET\n").unwrap();
+    let res_a = cmd_verify_mechanical(ws_a, "security-verification", None, false).unwrap();
+    assert_eq!(res_a["decision"], "failed");
+
+    // Import ws_a's active.json into fresh ws_b
+    let active_src = ws_a.join(".ontogen").join("active.json");
+    {
+        let db_b = db::open_rw_registry(ws_b).unwrap();
+        db_b.execute_batch("BEGIN IMMEDIATE").unwrap();
+        ontogen_core::commands::cmd_import_active(&db_b, ws_b, Some(&active_src), None).unwrap();
+        db_b.execute_batch("COMMIT").unwrap();
+    }
+    fs::create_dir_all(ws_b.join("logs")).unwrap();
+    fs::write(ws_b.join("logs").join("audit.jsonl"), "token=SUPER_SECRET\n").unwrap();
+    let res_b = cmd_verify_mechanical(ws_b, "security-verification", None, false).unwrap();
+    assert_eq!(res_b["decision"], "failed");
+
+    // Untrusted imported command_ref must return inconclusive (never execute, never pass)
+    let untrusted = json!({"id": "evil-cmd", "description": "untrusted", "kind": "command_ref", "sha256": "deadbeef"});
+    let u_res = run_mechanical_check(ws_b, &untrusted);
+    assert_eq!(u_res["decision"], "inconclusive");
+    assert_eq!(u_res["passed"], false);
+}

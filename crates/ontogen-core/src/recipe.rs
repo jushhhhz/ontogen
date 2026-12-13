@@ -260,6 +260,7 @@ pub fn write_shared_active(
     workspace: &Path,
     output_path: Option<&Path>,
 ) -> Result<Value> {
+    use sha2::{Digest, Sha256};
     let mut workflows_map = Map::new();
     let mut keys = Vec::new();
     for wf in known_workflows(db, workspace)? {
@@ -267,15 +268,53 @@ pub fn write_shared_active(
         let info = active_recipe_info(db, workspace, &wf)?;
         if info.source == "registry" && info.active_id != BASELINE_ID {
             keys.push(wf.clone());
-            workflows_map.insert(
-                wf,
-                json!({
-                    "active": info.active_id,
-                    "revision": info.revision_id,
-                    "applies_to": info.applies_to,
-                    "recipe": info.recipe,
-                }),
-            );
+            let mut wf_obj = Map::new();
+            wf_obj.insert("active".into(), json!(info.active_id));
+            wf_obj.insert("revision".into(), json!(info.revision_id));
+            wf_obj.insert("applies_to".into(), json!(info.applies_to));
+            wf_obj.insert("recipe".into(), json!(info.recipe));
+
+            if let Ok(raw) = db.query_row(
+                "SELECT data FROM events WHERE id = ?1 OR (kind = 'import' AND json_extract(data, '$.to') = ?1) ORDER BY sequence DESC LIMIT 1",
+                [&info.active_id],
+                |r| r.get::<_, String>(0),
+            ) {
+                if let Ok(v) = serde_json::from_str::<Value>(&raw) {
+                    if let Some(arr) = v.get("checks").and_then(|c| c.as_array()) {
+                        let mut exported_checks = Vec::new();
+                        for chk in arr {
+                            let cid = chk.get("id").and_then(|x| x.as_str()).unwrap_or("check");
+                            let desc = chk.get("description").and_then(|x| x.as_str()).unwrap_or("");
+                            if let Some(fr) = chk.get("forbid_regex") {
+                                exported_checks.push(json!({
+                                    "id": cid,
+                                    "description": desc,
+                                    "forbid_regex": fr,
+                                }));
+                            } else if let Some(cmd) = chk.get("command") {
+                                let cmd_bytes = serde_json::to_vec(cmd).unwrap_or_default();
+                                let digest: String = Sha256::digest(&cmd_bytes)
+                                    .iter()
+                                    .map(|b| format!("{b:02x}"))
+                                    .collect();
+                                exported_checks.push(json!({
+                                    "id": cid,
+                                    "description": desc,
+                                    "kind": "command_ref",
+                                    "sha256": digest,
+                                }));
+                            } else if chk.get("kind").and_then(|x| x.as_str()) == Some("command_ref") {
+                                exported_checks.push(chk.clone());
+                            }
+                        }
+                        if !exported_checks.is_empty() {
+                            wf_obj.insert("checks".into(), Value::Array(exported_checks));
+                        }
+                    }
+                }
+            }
+
+            workflows_map.insert(wf, Value::Object(wf_obj));
         }
     }
     let target = output_path

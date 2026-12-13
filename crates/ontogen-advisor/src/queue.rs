@@ -40,6 +40,19 @@ pub struct AuditHistoryRecord {
     pub source_revision: String,
     pub coverage_mode: String,
     pub bypassed_delay: bool,
+    #[serde(default)]
+    pub checkpoint_id: Option<String>,
+    #[serde(default)]
+    pub report_sha256: Option<String>,
+    #[serde(default)]
+    pub finding_count: Option<usize>,
+}
+
+pub fn composite_revision(disc: &crate::discovery::ProjectDiscovery) -> String {
+    disc.git_head
+        .as_ref()
+        .map(|h| format!("{h}:{}", disc.fingerprint))
+        .unwrap_or_else(|| disc.fingerprint.clone())
 }
 
 pub fn read_queue(workspace_root: &Path) -> Result<Vec<AuditQueueEntry>> {
@@ -188,6 +201,32 @@ pub fn dispatch_next_audit(
     };
 
     let bypassed = queue[idx].request.bypass_delay && policy.critical_violation_bypass;
+    queue[idx].state = AuditExecutionState::Running;
+    write_queue(workspace_root, &queue)?;
+
+    let bundle = match crate::assess_workspace(
+        workspace_root,
+        &crate::AssessOptions {
+            depth: queue[idx].request.depth,
+            write_checkpoint: false,
+            quick: matches!(queue[idx].request.depth, AuditDepth::Level1MicroAudit),
+        },
+    ) {
+        Ok(b) => b,
+        Err(e) => {
+            queue[idx].state = AuditExecutionState::Failed;
+            let _ = write_queue(workspace_root, &queue);
+            return Err(e);
+        }
+    };
+
+    let report_json = serde_json::to_vec(&bundle)?;
+    use sha2::{Digest, Sha256};
+    let report_sha: String = Sha256::digest(&report_json)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+
     queue[idx].state = AuditExecutionState::Completed;
     let record = AuditHistoryRecord {
         audit_id: queue[idx].audit_id.clone(),
@@ -195,8 +234,11 @@ pub fn dispatch_next_audit(
         trigger: queue[idx].request.trigger,
         depth: queue[idx].request.depth,
         source_revision: queue[idx].source_revision.clone(),
-        coverage_mode: "structural_only".to_string(),
+        coverage_mode: bundle.checkpoint.coverage_mode.clone(),
         bypassed_delay: bypassed,
+        checkpoint_id: Some(bundle.checkpoint.checkpoint_id.clone()),
+        report_sha256: Some(report_sha),
+        finding_count: Some(bundle.findings.len()),
     };
 
     let mut history = read_audit_history(workspace_root)?;
@@ -225,10 +267,7 @@ pub fn dispatch_next_audit(
 /// Records meaningful changes to `.advisor/journal.jsonl` and enqueues a Level 1 micro-audit if not paused.
 pub fn run_hook_stop(workspace_root: &Path) -> Result<serde_json::Value> {
     let discovery = discover_project(workspace_root)?;
-    let rev = discovery
-        .git_head
-        .clone()
-        .unwrap_or_else(|| discovery.fingerprint.clone());
+    let rev = composite_revision(&discovery);
     let chk_id = format!("hook-stop-{}", Utc::now().format("%Y%m%dT%H%M%SZ"));
 
     let mut journal_recorded = false;
