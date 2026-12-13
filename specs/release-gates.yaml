@@ -12,6 +12,8 @@ release_gates:
 
   standalone_v1:
     milestone: M6
+    gate_status: deferred_pending_model_selection
+    local_1_5b_role: advisory_only
     required_milestones: [M3, M3a]
     adaptation:
       improved_discordant_pairs_min: 6
