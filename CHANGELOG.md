@@ -4,7 +4,14 @@ All notable changes to the **Ontogen** monorepo (`ontogen-core`, `ontogen-infere
 
 ## [Unreleased]
 
+### Added
+- `ontogen-advisor`: Implemented `ADV-3` automated `.advisor/journal.jsonl` & idempotent `CHANGELOG.md` reconciliation (`5edc169`) and `ADV-2` debounced AAE dispatcher, `history.jsonl`, and `hooks.json` `Stop` hook (`c8d7d96`).
+
+### Changed
+- `docs`: Rewrote and polished `README.md` as a showcase for Ontogen, Ontogen Plugin, and Ontogen Advisor (`582539f`, `55f5dc6`).
+
 ### Fixed
+- `ontogen-core`, `ontogen-advisor`: Preserved declarative checks in `active.json` and executed real assessments in queue dispatch (`a90502f`).
 - `ontogen-core`: Drain `stdout` and `stderr` concurrently in `run_arm_case` to prevent pipe deadlock on verbose child processes (`a87d538`).
 
 ## [advisor-v0.1.0] - 2026-12-11 (Structural-Only MVP Preview)
