@@ -4,6 +4,8 @@ use std::time::Instant;
 use serde_json::{Value, json};
 
 use crate::db::{file_sha256, snapshot_active_state};
+use crate::dispatcher::acquire_foreground_lease;
+use crate::envelope::{apply_declarative_validators, parse_recipe_envelope};
 use crate::error::Result;
 use crate::sidecar::{
     ManagedSidecar, SidecarConfig, parse_loopback_port, resolve_sidecar_paths, run_completion,
@@ -31,12 +33,15 @@ pub fn cmd_verify(
     no_memory: bool,
 ) -> Result<Value> {
     let t_total = Instant::now();
+    let _fg_lease = acquire_foreground_lease(workspace)?;
 
     // 1. Lock-free <5ms ?mode=ro snapshot before spawning llama.cpp (M-02)
     let snap = snapshot_active_state(workspace, Some(workflow))?;
     let recipe_id = snap["active"].as_str().unwrap_or("baseline-v1").to_string();
     let recipe_rev = snap["revision"].as_str().unwrap_or("baseline-v1").to_string();
-    let recipe_text = snap["recipe"].as_str().unwrap_or("").to_string();
+    let recipe_raw = snap["recipe"].as_str().unwrap_or("").to_string();
+    let envelope = parse_recipe_envelope(&recipe_raw)?;
+    let recipe_text = envelope.checklist_body.clone();
 
     // 2. Selective memory recall
     let (memories, memory_conflicts) = if no_memory {
@@ -107,9 +112,10 @@ You are Ontogen, an offline software verification assistant.\n\
 Active recipe ({recipe_id}):\n{recipe_text}\n\n\
 Scoped memories:\n{mem_block}\n\n\
 Rules:\n\
-1. Emit ONLY a JSON object with keys: evidence_refs, explanation, verdict, next_check.\n\
-2. First cite exact [F1:L####] diff and [F2:L####] log lines in evidence_refs, then explain in explanation whether the log tests the exact changed behavior in the diff, then choose verdict (\"supported\", \"insufficient_evidence\", or \"contradicted\").\n\
-3. Never emit \"supported\" without at least one valid [F#:L####] citation.\n\
+1. Emit ONLY a JSON object with keys: verdict, evidence_refs, explanation, next_check.\n\
+2. verdict must be \"supported\", \"insufficient_evidence\", or \"contradicted\".\n\
+3. Every entry in evidence_refs MUST be an exact [F#:L####] tag from the artifacts below.\n\
+4. Never emit \"supported\" without at least one valid [F#:L####] citation.\n\\
 <|im_end|>\n\
 <|im_start|>user\n\
 Task: {task_text}\n\n\
@@ -177,18 +183,30 @@ Fix it using only exact [F#:L####] tags present in the artifacts.<|im_end|>\n<|i
     };
     let prompt_blob = write_blob(workspace, prompt.as_bytes())?;
 
+    let mut adjustments: Vec<String> = Vec::new();
     let (valid_spans, verdict, cited_refs, result_json) = match validated {
-        Ok(out) => (
-            true,
-            out.verdict.clone(),
-            out.evidence_refs.clone(),
-            json!({
-                "verdict": out.verdict,
-                "evidence_refs": out.evidence_refs,
-                "explanation": out.explanation,
-                "next_check": out.next_check,
-            }),
-        ),
+        Ok(out) => {
+            let (final_out, adj) = apply_declarative_validators(
+                &envelope,
+                workflow,
+                diff_text.as_deref(),
+                log_text.as_deref(),
+                &sliced,
+                out,
+            );
+            adjustments = adj;
+            (
+                true,
+                final_out.verdict.clone(),
+                final_out.evidence_refs.clone(),
+                json!({
+                    "verdict": final_out.verdict,
+                    "evidence_refs": final_out.evidence_refs,
+                    "explanation": final_out.explanation,
+                    "next_check": final_out.next_check,
+                }),
+            )
+        }
         Err(err_msg) => (
             false,
             "format_failure".to_string(),
@@ -235,6 +253,8 @@ Fix it using only exact [F#:L####] tags present in the artifacts.<|im_end|>\n<|i
             "snapshot_ms": snap["snapshot_ms"],
         },
         "result": result_json,
+        "envelope_version": envelope.format_version,
+        "validator_adjustments": adjustments,
         "valid_spans": valid_spans,
         "retries": retries,
         "context_overflow": sliced.context_overflow,

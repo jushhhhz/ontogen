@@ -1,0 +1,16 @@
+{
+  "format_version": 2,
+  "workflow": "source-and-unit",
+  "applies_to": [
+    "*"
+  ],
+  "checklist_body": "1. Inspect F1 (diff/source) and F2 (log/audit).\n2. If F2 has FAILED/FAIL/AssertionError, verdict is contradicted.\n3. If F2 has passing test matching F1 changed symbol/unit, verdict is supported.\n4. Otherwise verdict is insufficient_evidence.",
+  "context_budget": 2048,
+  "validators": [
+    "reject_supported_on_failed_log",
+    "require_source_and_unit_grounding"
+  ],
+  "compatible_models": [
+    "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf"
+  ]
+}

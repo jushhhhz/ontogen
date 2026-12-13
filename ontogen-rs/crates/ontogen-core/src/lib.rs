@@ -1,5 +1,7 @@
 pub mod commands;
 pub mod db;
+pub mod dispatcher;
+pub mod envelope;
 pub mod error;
 pub mod eval_grade;
 pub mod recipe;
@@ -270,5 +272,60 @@ mod tests {
         assert_eq!(unblind["b_improvements"], 6);
         assert_eq!(unblind["c_regressions"], 0);
         assert_eq!(unblind["gates"]["v1_release_pass"], true);
+    }
+
+    #[test]
+    fn test_envelope_v2_parsing_and_validators() {
+        use crate::envelope::{apply_declarative_validators, parse_recipe_envelope};
+        use crate::slicer::{ArtifactInput, VerifyOutput, build_line_tagged_context};
+
+        let bad_env = r#"{"format_version":2,"checklist_body":"1. Check.","validators":["exec_shell"]}"#;
+        assert!(parse_recipe_envelope(bad_env).is_err());
+
+        let good_env = r#"{"format_version":2,"workflow":"code-verification","applies_to":["*"],"checklist_body":"1. Check.","validators":["reject_supported_on_failed_log","require_changed_symbol_in_log","require_source_and_unit_grounding"]}"#;
+        let env = parse_recipe_envelope(good_env).unwrap();
+        assert_eq!(env.format_version, 2);
+
+        let diff = "--- a/src/provider.rs\n+++ b/src/provider.rs\n+pub fn fallback_fetch() {}\n";
+        let fail_log = "running 1 test\ntest provider::test_x ... FAILED\n";
+        let sliced = build_line_tagged_context(&[
+            ArtifactInput { label: "diff".into(), path: None, content: diff.into() },
+            ArtifactInput { label: "log".into(), path: None, content: fail_log.into() },
+        ], 4000);
+        let out = VerifyOutput {
+            verdict: "supported".into(),
+            evidence_refs: vec!["[F1:L0003]".into()],
+            explanation: "ok".into(),
+            next_check: "None".into(),
+        };
+        let (fixed, adj) = apply_declarative_validators(&env, "code-verification", Some(diff), Some(fail_log), &sliced, out);
+        assert_eq!(fixed.verdict, "contradicted");
+        assert!(!adj.is_empty());
+
+        let unrelated_log = "running 1 test\ntest health::test_ping ... ok\n";
+        let sliced2 = build_line_tagged_context(&[
+            ArtifactInput { label: "diff".into(), path: None, content: diff.into() },
+            ArtifactInput { label: "log".into(), path: None, content: unrelated_log.into() },
+        ], 4000);
+        let out2 = VerifyOutput {
+            verdict: "supported".into(),
+            evidence_refs: vec!["[F1:L0003]".into()],
+            explanation: "ok".into(),
+            next_check: "None".into(),
+        };
+        let (fixed2, _) = apply_declarative_validators(&env, "code-verification", Some(diff), Some(unrelated_log), &sliced2, out2);
+        assert_eq!(fixed2.verdict, "insufficient_evidence");
+    }
+
+    #[test]
+    fn test_foreground_priority_dispatcher() {
+        use crate::dispatcher::{acquire_foreground_lease, is_foreground_active};
+        let tmp = TempDir::new().unwrap();
+        assert!(!is_foreground_active(tmp.path()));
+        {
+            let _lease = acquire_foreground_lease(tmp.path()).unwrap();
+            assert!(is_foreground_active(tmp.path()));
+        }
+        assert!(!is_foreground_active(tmp.path()));
     }
 }

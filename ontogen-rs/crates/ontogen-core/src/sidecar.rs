@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::db::file_sha256;
 use crate::error::{OntogenError, Result};
 
-pub const VERIFY_GBNF_GRAMMAR: &str = r#"root ::= "{" ws "\"evidence_refs\"" ws ":" ws refs "," ws "\"explanation\"" ws ":" ws string "," ws "\"verdict\"" ws ":" ws verdict "," ws "\"next_check\"" ws ":" ws string ws "}"
+pub const VERIFY_GBNF_GRAMMAR: &str = r#"root ::= "{" ws "\"verdict\"" ws ":" ws verdict "," ws "\"evidence_refs\"" ws ":" ws refs "," ws "\"explanation\"" ws ":" ws string "," ws "\"next_check\"" ws ":" ws string ws "}"
 verdict ::= "\"supported\"" | "\"insufficient_evidence\"" | "\"contradicted\""
 refs ::= "[" ws ( span ( "," ws span )* )? ws "]"
 span ::= "\"[F" [0-9]+ ":L" [0-9]+ ( "-L" [0-9]+ )? "]\""

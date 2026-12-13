@@ -1,15 +1,15 @@
 {
-  "format_version": 1,
+  "format_version": 2,
   "held_out": {
     "file": "held_out_48.json",
     "count": 48,
     "external_count": 30,
     "external_ratio": 0.625,
-    "sha256": "6796336a9f91b5dd0e3bc3478eddf20d7bffb7113ad5a79d5c66409a579339dc"
+    "sha256": "a9df99b27525560ec0755dfdf11e5fe30f6736693a9adb7efa6f29bccc6c24d8"
   },
   "retention": {
     "file": "retention_30.json",
     "count": 30,
-    "sha256": "b7b975f9557680c9fa17156d82cad4282eacc68d5a23dd3df7151d0d700f41ef"
+    "sha256": "9c2f781d9977917fe706faaa9a83bac3b1b123c97b909bffacc1bda60e3ca158"
   }
 }

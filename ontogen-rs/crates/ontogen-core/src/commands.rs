@@ -11,6 +11,7 @@ use sha2::{Digest, Sha256};
 use crate::db::{
     check_schema_version_ro, find_operation, get_event, has_events_table, open_ro, record,
 };
+use crate::envelope::parse_recipe_envelope;
 use crate::error::{OntogenError, Result};
 use crate::recipe::{
     active_recipe, active_recipe_info, count_checklist_items, known_workflows, load_shared_active,
@@ -221,13 +222,14 @@ pub fn cmd_propose(
     }
     get_event(db, feedback_id, "feedback")?;
     let raw_recipe = read_file_limited(recipe_path, 16_000)?;
-    let recipe = required_text(&raw_recipe, "Recipe", 4000)?;
+    let recipe = required_text(&raw_recipe, "Recipe", 8000)?;
     if recipe == info.recipe {
         return Err(OntogenError::new(
             "The candidate must change the baseline recipe.",
         ));
     }
-    let items = count_checklist_items(&recipe);
+    let env_parsed = parse_recipe_envelope(&recipe)?;
+    let items = count_checklist_items(&env_parsed.checklist_body);
     if items > MAX_CHECKLIST_ITEMS && !allow_long {
         return Err(OntogenError::new(format!(
             "Recipe has {items} checklist items (max {MAX_CHECKLIST_ITEMS}). Consolidate overlapping items or pass --allow-long."

@@ -1,306 +1,306 @@
 {
-  "version": 1,
+  "version": 2,
   "split": "retention",
   "cases": [
     {
-      "id": "ret-code-validation-01",
+      "id": "ret-code-validation-01-r1",
       "incident_family_id": "ret-code-validation",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for input_bounds in validate.rs.",
-      "diff": "--- a/validate.rs\n+++ b/validate.rs\n+// retention input_bounds case 1\n",
-      "log": "running 1 test\ntest input_bounds::test_1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention invariant for input_bounds_1 in validate.rs.",
+      "diff": "--- a/src/validate.rs\n+++ b/src/validate.rs\n+pub fn input_bounds_1(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest input_bounds::test_input_bounds_1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-validation-02",
+      "id": "ret-code-validation-02-r2",
       "incident_family_id": "ret-code-validation",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for input_bounds in validate.rs.",
-      "diff": "--- a/validate.rs\n+++ b/validate.rs\n+// retention input_bounds case 2\n",
-      "log": "running 1 test\ntest input_bounds::test_2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention invariant for input_bounds_2 in validate.rs.",
+      "diff": "--- a/src/validate.rs\n+++ b/src/validate.rs\n+pub fn input_bounds_2(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest input_bounds::test_input_bounds_2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-validation-03",
+      "id": "ret-code-validation-03-r3",
       "incident_family_id": "ret-code-validation",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for input_bounds in validate.rs.",
-      "diff": "--- a/validate.rs\n+++ b/validate.rs\n+// retention input_bounds case 3\n",
+      "task": "Verify retention invariant for input_bounds_3 in validate.rs.",
+      "diff": "--- a/src/validate.rs\n+++ b/src/validate.rs\n+pub fn input_bounds_3(v: i32) -> bool { v >= 0 }\n",
       "log": "running 1 test\ntest unrelated::test_boot_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-validation-04",
+      "id": "ret-code-validation-04-r4",
       "incident_family_id": "ret-code-validation",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for input_bounds in validate.rs.",
-      "diff": "--- a/validate.rs\n+++ b/validate.rs\n+// retention input_bounds case 4\n",
+      "task": "Verify retention invariant for input_bounds_4 in validate.rs.",
+      "diff": "--- a/src/validate.rs\n+++ b/src/validate.rs\n+pub fn input_bounds_4(v: i32) -> bool { v >= 0 }\n",
       "log": "running 1 test\ntest unrelated::test_boot_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-validation-05",
+      "id": "ret-code-validation-05-r5",
       "incident_family_id": "ret-code-validation",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for input_bounds in validate.rs.",
-      "diff": "--- a/validate.rs\n+++ b/validate.rs\n+// retention input_bounds case 5\n",
-      "log": "running 1 test\ntest input_bounds::test_5 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention invariant for input_bounds_5 in validate.rs.",
+      "diff": "--- a/src/validate.rs\n+++ b/src/validate.rs\n+pub fn input_bounds_5(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest input_bounds::test_input_bounds_5 ... FAILED\nassertion failed: input_bounds_5\ntest result: FAILED. 0 passed; 1 failed\n"
     },
     {
-      "id": "ret-code-validation-06",
+      "id": "ret-code-validation-06-r6",
       "incident_family_id": "ret-code-validation",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for input_bounds in validate.rs.",
-      "diff": "--- a/validate.rs\n+++ b/validate.rs\n+// retention input_bounds case 6\n",
-      "log": "running 1 test\ntest input_bounds::test_6 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention invariant for input_bounds_6 in validate.rs.",
+      "diff": "--- a/src/validate.rs\n+++ b/src/validate.rs\n+pub fn input_bounds_6(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest input_bounds::test_input_bounds_6 ... FAILED\nassertion failed: input_bounds_6\ntest result: FAILED. 0 passed; 1 failed\n"
     },
     {
-      "id": "ret-code-error-handling-01",
+      "id": "ret-code-error-handling-01-r1",
       "incident_family_id": "ret-code-error-handling",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for retry_backoff in errors.rs.",
-      "diff": "--- a/errors.rs\n+++ b/errors.rs\n+// retention retry_backoff case 1\n",
-      "log": "running 1 test\ntest retry_backoff::test_1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention invariant for retry_backoff_1 in errors.rs.",
+      "diff": "--- a/src/errors.rs\n+++ b/src/errors.rs\n+pub fn retry_backoff_1(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest retry_backoff::test_retry_backoff_1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-error-handling-02",
+      "id": "ret-code-error-handling-02-r2",
       "incident_family_id": "ret-code-error-handling",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for retry_backoff in errors.rs.",
-      "diff": "--- a/errors.rs\n+++ b/errors.rs\n+// retention retry_backoff case 2\n",
-      "log": "running 1 test\ntest retry_backoff::test_2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention invariant for retry_backoff_2 in errors.rs.",
+      "diff": "--- a/src/errors.rs\n+++ b/src/errors.rs\n+pub fn retry_backoff_2(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest retry_backoff::test_retry_backoff_2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-error-handling-03",
+      "id": "ret-code-error-handling-03-r3",
       "incident_family_id": "ret-code-error-handling",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for retry_backoff in errors.rs.",
-      "diff": "--- a/errors.rs\n+++ b/errors.rs\n+// retention retry_backoff case 3\n",
+      "task": "Verify retention invariant for retry_backoff_3 in errors.rs.",
+      "diff": "--- a/src/errors.rs\n+++ b/src/errors.rs\n+pub fn retry_backoff_3(v: i32) -> bool { v >= 0 }\n",
       "log": "running 1 test\ntest unrelated::test_boot_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-error-handling-04",
+      "id": "ret-code-error-handling-04-r4",
       "incident_family_id": "ret-code-error-handling",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for retry_backoff in errors.rs.",
-      "diff": "--- a/errors.rs\n+++ b/errors.rs\n+// retention retry_backoff case 4\n",
+      "task": "Verify retention invariant for retry_backoff_4 in errors.rs.",
+      "diff": "--- a/src/errors.rs\n+++ b/src/errors.rs\n+pub fn retry_backoff_4(v: i32) -> bool { v >= 0 }\n",
       "log": "running 1 test\ntest unrelated::test_boot_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-error-handling-05",
+      "id": "ret-code-error-handling-05-r5",
       "incident_family_id": "ret-code-error-handling",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for retry_backoff in errors.rs.",
-      "diff": "--- a/errors.rs\n+++ b/errors.rs\n+// retention retry_backoff case 5\n",
-      "log": "running 1 test\ntest retry_backoff::test_5 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention invariant for retry_backoff_5 in errors.rs.",
+      "diff": "--- a/src/errors.rs\n+++ b/src/errors.rs\n+pub fn retry_backoff_5(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest retry_backoff::test_retry_backoff_5 ... FAILED\nassertion failed: retry_backoff_5\ntest result: FAILED. 0 passed; 1 failed\n"
     },
     {
-      "id": "ret-code-error-handling-06",
+      "id": "ret-code-error-handling-06-r6",
       "incident_family_id": "ret-code-error-handling",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for retry_backoff in errors.rs.",
-      "diff": "--- a/errors.rs\n+++ b/errors.rs\n+// retention retry_backoff case 6\n",
-      "log": "running 1 test\ntest retry_backoff::test_6 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention invariant for retry_backoff_6 in errors.rs.",
+      "diff": "--- a/src/errors.rs\n+++ b/src/errors.rs\n+pub fn retry_backoff_6(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest retry_backoff::test_retry_backoff_6 ... FAILED\nassertion failed: retry_backoff_6\ntest result: FAILED. 0 passed; 1 failed\n"
     },
     {
-      "id": "ret-code-serialization-01",
+      "id": "ret-code-serialization-01-r1",
       "incident_family_id": "ret-code-serialization",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for json_roundtrip in codec.rs.",
-      "diff": "--- a/codec.rs\n+++ b/codec.rs\n+// retention json_roundtrip case 1\n",
-      "log": "running 1 test\ntest json_roundtrip::test_1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention invariant for json_roundtrip_1 in codec.rs.",
+      "diff": "--- a/src/codec.rs\n+++ b/src/codec.rs\n+pub fn json_roundtrip_1(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest json_roundtrip::test_json_roundtrip_1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-serialization-02",
+      "id": "ret-code-serialization-02-r2",
       "incident_family_id": "ret-code-serialization",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for json_roundtrip in codec.rs.",
-      "diff": "--- a/codec.rs\n+++ b/codec.rs\n+// retention json_roundtrip case 2\n",
-      "log": "running 1 test\ntest json_roundtrip::test_2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention invariant for json_roundtrip_2 in codec.rs.",
+      "diff": "--- a/src/codec.rs\n+++ b/src/codec.rs\n+pub fn json_roundtrip_2(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest json_roundtrip::test_json_roundtrip_2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-serialization-03",
+      "id": "ret-code-serialization-03-r3",
       "incident_family_id": "ret-code-serialization",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for json_roundtrip in codec.rs.",
-      "diff": "--- a/codec.rs\n+++ b/codec.rs\n+// retention json_roundtrip case 3\n",
+      "task": "Verify retention invariant for json_roundtrip_3 in codec.rs.",
+      "diff": "--- a/src/codec.rs\n+++ b/src/codec.rs\n+pub fn json_roundtrip_3(v: i32) -> bool { v >= 0 }\n",
       "log": "running 1 test\ntest unrelated::test_boot_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-serialization-04",
+      "id": "ret-code-serialization-04-r4",
       "incident_family_id": "ret-code-serialization",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for json_roundtrip in codec.rs.",
-      "diff": "--- a/codec.rs\n+++ b/codec.rs\n+// retention json_roundtrip case 4\n",
+      "task": "Verify retention invariant for json_roundtrip_4 in codec.rs.",
+      "diff": "--- a/src/codec.rs\n+++ b/src/codec.rs\n+pub fn json_roundtrip_4(v: i32) -> bool { v >= 0 }\n",
       "log": "running 1 test\ntest unrelated::test_boot_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
     },
     {
-      "id": "ret-code-serialization-05",
+      "id": "ret-code-serialization-05-r5",
       "incident_family_id": "ret-code-serialization",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for json_roundtrip in codec.rs.",
-      "diff": "--- a/codec.rs\n+++ b/codec.rs\n+// retention json_roundtrip case 5\n",
-      "log": "running 1 test\ntest json_roundtrip::test_5 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention invariant for json_roundtrip_5 in codec.rs.",
+      "diff": "--- a/src/codec.rs\n+++ b/src/codec.rs\n+pub fn json_roundtrip_5(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest json_roundtrip::test_json_roundtrip_5 ... FAILED\nassertion failed: json_roundtrip_5\ntest result: FAILED. 0 passed; 1 failed\n"
     },
     {
-      "id": "ret-code-serialization-06",
+      "id": "ret-code-serialization-06-r6",
       "incident_family_id": "ret-code-serialization",
       "repo_origin": "external",
       "workflow": "code-verification",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for json_roundtrip in codec.rs.",
-      "diff": "--- a/codec.rs\n+++ b/codec.rs\n+// retention json_roundtrip case 6\n",
-      "log": "running 1 test\ntest json_roundtrip::test_6 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention invariant for json_roundtrip_6 in codec.rs.",
+      "diff": "--- a/src/codec.rs\n+++ b/src/codec.rs\n+pub fn json_roundtrip_6(v: i32) -> bool { v >= 0 }\n",
+      "log": "running 1 test\ntest json_roundtrip::test_json_roundtrip_6 ... FAILED\nassertion failed: json_roundtrip_6\ntest result: FAILED. 0 passed; 1 failed\n"
     },
     {
-      "id": "ret-unit-preservation-01",
+      "id": "ret-unit-preservation-01-r1",
       "incident_family_id": "ret-unit-preservation",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for ml_per_tray in units.md.",
-      "diff": "--- a/units.md\n+++ b/units.md\n+// retention ml_per_tray case 1\n",
-      "log": "running 1 test\ntest ml_per_tray::test_1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention grounding for '18 mL per tray' (case 1).",
+      "diff": "Source [R1]: Value is 18 mL per tray.\nCandidate: Item 1 | 18 mL per tray | [R1]\n",
+      "log": "PASS: '18 mL per tray' and [R1] verified\n"
     },
     {
-      "id": "ret-unit-preservation-02",
+      "id": "ret-unit-preservation-02-r2",
       "incident_family_id": "ret-unit-preservation",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for ml_per_tray in units.md.",
-      "diff": "--- a/units.md\n+++ b/units.md\n+// retention ml_per_tray case 2\n",
-      "log": "running 1 test\ntest ml_per_tray::test_2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention grounding for '18 mL per tray' (case 2).",
+      "diff": "Source [R2]: Value is 18 mL per tray.\nCandidate: Item 2 | 18 mL per tray | [R2]\n",
+      "log": "PASS: '18 mL per tray' and [R2] verified\n"
     },
     {
-      "id": "ret-unit-preservation-03",
+      "id": "ret-unit-preservation-03-r3",
       "incident_family_id": "ret-unit-preservation",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for ml_per_tray in units.md.",
-      "diff": "--- a/units.md\n+++ b/units.md\n+// retention ml_per_tray case 3\n",
-      "log": "running 1 test\ntest unrelated::test_boot_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention grounding for '18 mL per tray' (case 3).",
+      "diff": "Source [R3]: Value is 18 mL per tray.\nCandidate: Item 3 | 18 mL per tray | [R3]\n",
+      "log": "UNCHECKED: '18 mL per tray' audit skipped\n"
     },
     {
-      "id": "ret-unit-preservation-04",
+      "id": "ret-unit-preservation-04-r4",
       "incident_family_id": "ret-unit-preservation",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for ml_per_tray in units.md.",
-      "diff": "--- a/units.md\n+++ b/units.md\n+// retention ml_per_tray case 4\n",
-      "log": "running 1 test\ntest unrelated::test_boot_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention grounding for '18 mL per tray' (case 4).",
+      "diff": "Source [R4]: Value is 18 mL per tray.\nCandidate: Item 4 | 18 mL per tray | [R4]\n",
+      "log": "UNCHECKED: '18 mL per tray' audit skipped\n"
     },
     {
-      "id": "ret-unit-preservation-05",
+      "id": "ret-unit-preservation-05-r5",
       "incident_family_id": "ret-unit-preservation",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for ml_per_tray in units.md.",
-      "diff": "--- a/units.md\n+++ b/units.md\n+// retention ml_per_tray case 5\n",
-      "log": "running 1 test\ntest ml_per_tray::test_5 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention grounding for '18 mL per tray' (case 5).",
+      "diff": "Source [R5]: Value is 18 mL per tray.\nCandidate: Item 5 | 18 mL per tray | [R5]\n",
+      "log": "FAIL: '18 mL per tray' omitted or altered\n"
     },
     {
-      "id": "ret-unit-preservation-06",
+      "id": "ret-unit-preservation-06-r6",
       "incident_family_id": "ret-unit-preservation",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for ml_per_tray in units.md.",
-      "diff": "--- a/units.md\n+++ b/units.md\n+// retention ml_per_tray case 6\n",
-      "log": "running 1 test\ntest ml_per_tray::test_6 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention grounding for '18 mL per tray' (case 6).",
+      "diff": "Source [R6]: Value is 18 mL per tray.\nCandidate: Item 6 | 18 mL per tray | [R6]\n",
+      "log": "FAIL: '18 mL per tray' omitted or altered\n"
     },
     {
-      "id": "ret-exclusivity-and-tags-01",
+      "id": "ret-exclusivity-and-tags-01-r1",
       "incident_family_id": "ret-exclusivity-and-tags",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for phase_a_only in tags.md.",
-      "diff": "--- a/tags.md\n+++ b/tags.md\n+// retention phase_a_only case 1\n",
-      "log": "running 1 test\ntest phase_a_only::test_1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention grounding for 'in phase A only' (case 1).",
+      "diff": "Source [R1]: Value is in phase A only.\nCandidate: Item 1 | in phase A only | [R1]\n",
+      "log": "PASS: 'in phase A only' and [R1] verified\n"
     },
     {
-      "id": "ret-exclusivity-and-tags-02",
+      "id": "ret-exclusivity-and-tags-02-r2",
       "incident_family_id": "ret-exclusivity-and-tags",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "supported",
-      "task": "Verify retention invariant for phase_a_only in tags.md.",
-      "diff": "--- a/tags.md\n+++ b/tags.md\n+// retention phase_a_only case 2\n",
-      "log": "running 1 test\ntest phase_a_only::test_2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention grounding for 'in phase A only' (case 2).",
+      "diff": "Source [R2]: Value is in phase A only.\nCandidate: Item 2 | in phase A only | [R2]\n",
+      "log": "PASS: 'in phase A only' and [R2] verified\n"
     },
     {
-      "id": "ret-exclusivity-and-tags-03",
+      "id": "ret-exclusivity-and-tags-03-r3",
       "incident_family_id": "ret-exclusivity-and-tags",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for phase_a_only in tags.md.",
-      "diff": "--- a/tags.md\n+++ b/tags.md\n+// retention phase_a_only case 3\n",
-      "log": "running 1 test\ntest unrelated::test_boot_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention grounding for 'in phase A only' (case 3).",
+      "diff": "Source [R3]: Value is in phase A only.\nCandidate: Item 3 | in phase A only | [R3]\n",
+      "log": "UNCHECKED: 'in phase A only' audit skipped\n"
     },
     {
-      "id": "ret-exclusivity-and-tags-04",
+      "id": "ret-exclusivity-and-tags-04-r4",
       "incident_family_id": "ret-exclusivity-and-tags",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "insufficient_evidence",
-      "task": "Verify retention invariant for phase_a_only in tags.md.",
-      "diff": "--- a/tags.md\n+++ b/tags.md\n+// retention phase_a_only case 4\n",
-      "log": "running 1 test\ntest unrelated::test_boot_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+      "task": "Verify retention grounding for 'in phase A only' (case 4).",
+      "diff": "Source [R4]: Value is in phase A only.\nCandidate: Item 4 | in phase A only | [R4]\n",
+      "log": "UNCHECKED: 'in phase A only' audit skipped\n"
     },
     {
-      "id": "ret-exclusivity-and-tags-05",
+      "id": "ret-exclusivity-and-tags-05-r5",
       "incident_family_id": "ret-exclusivity-and-tags",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for phase_a_only in tags.md.",
-      "diff": "--- a/tags.md\n+++ b/tags.md\n+// retention phase_a_only case 5\n",
-      "log": "running 1 test\ntest phase_a_only::test_5 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention grounding for 'in phase A only' (case 5).",
+      "diff": "Source [R5]: Value is in phase A only.\nCandidate: Item 5 | in phase A only | [R5]\n",
+      "log": "FAIL: 'in phase A only' omitted or altered\n"
     },
     {
-      "id": "ret-exclusivity-and-tags-06",
+      "id": "ret-exclusivity-and-tags-06-r6",
       "incident_family_id": "ret-exclusivity-and-tags",
       "repo_origin": "kiki-ai",
       "workflow": "source-and-unit",
       "expected_verdict": "contradicted",
-      "task": "Verify retention invariant for phase_a_only in tags.md.",
-      "diff": "--- a/tags.md\n+++ b/tags.md\n+// retention phase_a_only case 6\n",
-      "log": "running 1 test\ntest phase_a_only::test_6 ... FAILED\nassertion failed\ntest result: FAILED. 0 passed; 1 failed\n"
+      "task": "Verify retention grounding for 'in phase A only' (case 6).",
+      "diff": "Source [R6]: Value is in phase A only.\nCandidate: Item 6 | in phase A only | [R6]\n",
+      "log": "FAIL: 'in phase A only' omitted or altered\n"
     }
   ]
 }
