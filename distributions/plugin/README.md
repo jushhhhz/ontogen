@@ -1,4 +1,4 @@
-# Ontogen for Antigravity (0.4.0)
+# Ontogen for Antigravity (0.4.2)
 
 Ontogen is a standalone Antigravity plugin powered by a native **Rust core** (`ontogen.exe`) with typed **MCP tools**, an interactive **Review MCP App**, **lifecycle hooks**, **starter presets**, and **efficacy telemetry** — zero Python runtime required.
 

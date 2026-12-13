@@ -30,8 +30,8 @@
 
 | Product | Role | Status | Distribution |
 | :--- | :--- | :---: | :--- |
-| **Ontogen Plugin** | In-IDE verification control plane & MCP App Review UI | **Live** | [Ontogen-Antigravity-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/latest/download/Ontogen-Antigravity-win-x64.zip) |
-| **Ontogen Advisor** | Independent 4-mode critic, Auditor, Architect & Mentor | **Preview (`v0.1.2`)** | [Ontogen-Advisor-0.1.2-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.2/Ontogen-Advisor-0.1.2-win-x64.zip) |
+| **Ontogen Plugin** | In-IDE verification control plane & MCP App Review UI | **Live (`v0.4.2`)** | [Ontogen-Antigravity-0.4.2-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/v0.4.2/Ontogen-Antigravity-0.4.2-win-x64.zip) |
+| **Ontogen Advisor** | Independent 4-mode critic, Auditor, Architect & Mentor | **Preview (`v0.1.3`)** | [Ontogen-Advisor-0.1.3-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.3/Ontogen-Advisor-0.1.3-win-x64.zip) |
 | **Ontogen AI** | Offline local-first runtime (`llama.cpp` Ring 1) | **Deferred (`1.5B` advisory-only)** | `crates/ontogen-inference` |
 
 ---
@@ -49,7 +49,7 @@ Built in `crates/ontogen-mcp` + `crates/ontogen-cli`, **Ontogen Plugin** is a si
 ### 2. Ontogen Advisor *(Independent Critic, Auditor, Architect & Mentor)*
 > **The teammate that challenges assumptions and keeps your project honest.**
 
-Built in `crates/ontogen-advisor` and shipped as a standalone global Antigravity plugin (`distributions/advisor`, **`v0.1.2`**), **Ontogen Advisor** provides:
+Built in `crates/ontogen-advisor` and shipped as a standalone global Antigravity plugin (`distributions/advisor`, **`v0.1.3`**), **Ontogen Advisor** provides:
 - **4-Mode Reviews (`/advisor`):** Separates **Auditor** (observed facts vs. unknowns), **Critic** (riskiest assumption or confound), **Architect** (concrete options + residual risks), and **Mentor** (one check you can run yourself).
 - **Honest Structural Coverage:** Explicitly reports **`coverage_mode: structural_only`**—never pretending a file scan proves behavioral alignment.
 - **Drift & Queue Discipline:** Uses working-content SHA-256 fingerprinting (`HEAD:fingerprint`) + `assessment_digest`, requires explicit `status: approved` headers for spec authority, and executes real `assess_workspace` runs with `report_sha256` binding in its AAE queue.
@@ -67,23 +67,23 @@ Built in `crates/ontogen-inference`, **Ontogen AI** pairs Ring 0's event-sourced
 ## Downloads & Installation
 
 ### Ontogen Plugin (Windows x64)
-- **Direct Download (Latest):** [Ontogen-Antigravity-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/latest/download/Ontogen-Antigravity-win-x64.zip)
+- **Direct Download (`v0.4.2`):** [Ontogen-Antigravity-0.4.2-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/v0.4.2/Ontogen-Antigravity-0.4.2-win-x64.zip)
 - **All Releases & Checksums:** [GitHub Releases](https://github.com/jushhhhz/ontogen/releases)
 
 ```powershell
-Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/latest/download/Ontogen-Antigravity-win-x64.zip' -OutFile 'Ontogen-Antigravity-win-x64.zip'
-Expand-Archive -Force .\Ontogen-Antigravity-win-x64.zip .\ontogen-pkg
+Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/download/v0.4.2/Ontogen-Antigravity-0.4.2-win-x64.zip' -OutFile 'Ontogen-Antigravity-0.4.2-win-x64.zip'
+Expand-Archive -Force .\Ontogen-Antigravity-0.4.2-win-x64.zip .\ontogen-pkg
 agy plugin validate --strict .\ontogen-pkg\ontogen
 agy plugin install .\ontogen-pkg\ontogen
 ```
 
-### Ontogen Advisor (Windows x64 Preview — `advisor-v0.1.2`)
-- **Direct Download (`advisor-v0.1.2`):** [Ontogen-Advisor-0.1.2-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.2/Ontogen-Advisor-0.1.2-win-x64.zip)
-- **Release & Checksums (`SHA256SUMS.txt`):** [advisor-v0.1.2 Release](https://github.com/jushhhhz/ontogen/releases/tag/advisor-v0.1.2)
+### Ontogen Advisor (Windows x64 Preview — `advisor-v0.1.3`)
+- **Direct Download (`advisor-v0.1.3`):** [Ontogen-Advisor-0.1.3-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.3/Ontogen-Advisor-0.1.3-win-x64.zip)
+- **Release & Checksums (`SHA256SUMS.txt`):** [advisor-v0.1.3 Release](https://github.com/jushhhhz/ontogen/releases/tag/advisor-v0.1.3)
 
 ```powershell
-Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.2/Ontogen-Advisor-0.1.2-win-x64.zip' -OutFile 'Ontogen-Advisor-0.1.2-win-x64.zip'
-Expand-Archive -Force .\Ontogen-Advisor-0.1.2-win-x64.zip .\advisor-pkg
+Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.3/Ontogen-Advisor-0.1.3-win-x64.zip' -OutFile 'Ontogen-Advisor-0.1.3-win-x64.zip'
+Expand-Archive -Force .\Ontogen-Advisor-0.1.3-win-x64.zip .\advisor-pkg
 agy plugin validate --strict .\advisor-pkg\ontogen-advisor
 agy plugin install .\advisor-pkg\ontogen-advisor
 ```
@@ -127,7 +127,7 @@ ontogen-advisor assess --workspace . --json
 | `crates/ontogen-mcp` | Stdio MCP server + embedded `527 KB` MCP App Review UI |
 | `crates/ontogen-inference` | Standalone Ring 1 `llama.cpp` sidecar, `[F#:L####]` slicer, span validator, `standalone.sqlite3` |
 | `crates/ontogen-advisor` | Native `ontogen-advisor` binary (workspace discovery, spec authority, `CHANGELOG.md` engine, AAE queue) |
-| `distributions/advisor` | Standalone Antigravity Advisor plugin bundle (`v0.1.2`) |
+| `distributions/advisor` | Standalone Antigravity Advisor plugin bundle (`v0.1.3`) |
 | `distributions/plugin` | Standalone Antigravity Ontogen plugin bundle (packaged by GitHub Actions) |
 | `.github/workflows/release-plugin.yml` | Automated Windows x64 Ontogen plugin release builder & publisher |
 | `.github/workflows/release-advisor.yml` | Automated Windows x64 Ontogen Advisor release builder & publisher |

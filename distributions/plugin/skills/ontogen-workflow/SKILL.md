@@ -5,7 +5,7 @@ description: Use Ontogen when asked to verify a code change using the project's 
 
 # Ontogen
 
-Ontogen `0.4.0` is powered by a native Rust core (`ontogen.exe`) exposing typed **MCP tools** (`ontogen-core`), an interactive **Review MCP App** (`ui://ontogen/review.html`), **lifecycle hooks** (`hooks.json`), and a **CLI** (`bin/ontogen.exe`). Zero Python runtime is required.
+Ontogen `0.4.2` is powered by a native Rust core (`ontogen.exe`) exposing typed **MCP tools** (`ontogen-core`), an interactive **Review MCP App** (`ui://ontogen/review.html`), **lifecycle hooks** (`hooks.json`), and a **CLI** (`bin/ontogen.exe`). Zero Python runtime is required.
 
 - **Initialize with Starter Presets**: Run `ontogen_init` (`python-persistence`, `appsec-cwe`, `rust-workspace`) to bootstrap a repo with battle-tested mechanical checks and behavioral rubrics.
 - **Verify & Telemetry**:

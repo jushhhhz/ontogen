@@ -1,7 +1,7 @@
 {
   "name": "ontogen",
   "displayName": "Ontogen",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Evolve and enforce project-specific code verification recipes with paired evaluation evidence, explicit approval, and audited rollback.",
   "logo": "assets/logo.png",
   "author": "Joshua Ray P. Calago",
