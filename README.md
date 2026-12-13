@@ -8,7 +8,7 @@
 
 ![Rust 2024](https://img.shields.io/badge/Rust-2024-orange)
 ![SQLite v2](https://img.shields.io/badge/SQLite-Schema%20v2-blue)
-![Tests 33/33](https://img.shields.io/badge/Workspace%20Tests-33%2F33%20Passing-brightgreen)
+![Tests 36/36](https://img.shields.io/badge/Workspace%20Tests-36%2F36%20Passing-brightgreen)
 ![Platform Windows x64](https://img.shields.io/badge/Platform-Windows%20x64-0078D6)
 ![License MIT](https://img.shields.io/badge/License-MIT-lightgrey)
 

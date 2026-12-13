@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "ontogen-cli"
-version = "0.5.0-dev"
+version = "0.4.2"
 dependencies = [
  "clap",
  "ontogen-core",

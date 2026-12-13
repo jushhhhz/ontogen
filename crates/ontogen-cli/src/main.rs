@@ -562,6 +562,12 @@ fn local_supported(local: &Value) -> bool {
     local["valid_spans"] == true && local["result"]["verdict"] == "supported"
 }
 
+fn verify_failed(val: &Value) -> bool {
+    matches!(val["decision"].as_str(), Some("failed" | "error"))
+        || val["overall_passed"] == false
+        || (val.get("valid_spans").is_some() && !local_supported(val))
+}
+
 #[test]
 fn local_contract() {
     let mut value = json!({"valid_spans":true,"result":{"verdict":"supported"}});
@@ -570,6 +576,18 @@ fn local_contract() {
     assert!(!local_supported(&value));
     assert!(!local_supported(&json!({"verdict":"supported"})));
     assert!(!local_supported(&json!({"valid_spans":true,"result":{"verdict":"contradicted"}})));
+}
+
+#[test]
+fn verify_failed_contract() {
+    assert!(verify_failed(&json!({"decision": "failed"})));
+    assert!(verify_failed(&json!({"decision": "error"})));
+    assert!(!verify_failed(&json!({"decision": "passed"})));
+    assert!(verify_failed(&json!({"overall_passed": false})));
+    assert!(!verify_failed(&json!({"overall_passed": true})));
+    assert!(verify_failed(&json!({"valid_spans": false, "result": {"verdict": "supported"}})));
+    assert!(verify_failed(&json!({"valid_spans": true, "result": {"verdict": "contradicted"}})));
+    assert!(!verify_failed(&json!({"valid_spans": true, "result": {"verdict": "supported"}})));
 }
 
 fn main() -> ExitCode {
@@ -585,7 +603,7 @@ fn main() -> ExitCode {
     match run(cli) {
         Ok(val) => {
             println!("{}", serde_json::to_string_pretty(&val).unwrap_or_else(|_| "{}".to_string()));
-            if verifying && (val["decision"] == "failed" || val["overall_passed"] == false) {
+            if verifying && verify_failed(&val) {
                 ExitCode::FAILURE
             } else {
                 ExitCode::SUCCESS
