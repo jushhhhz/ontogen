@@ -21,6 +21,8 @@ pub struct ProjectDiscovery {
     pub excluded_sensitive_hits: Vec<String>,
     pub file_count: usize,
     pub fingerprint: String,
+    #[serde(default)]
+    pub unavailable_external_roots: Vec<String>,
 }
 
 const EXCLUDED_DIRS: &[&str] = &[
@@ -70,23 +72,20 @@ pub fn discover_project_with_config(
         &mut fp_hasher,
     )?;
 
+    let mut unavailable_external_roots = Vec::new();
     for ext_root in external_spec_roots {
-        if ext_root.exists() && ext_root.is_dir() {
-            if let Ok(canon) = ext_root.canonicalize() {
-                let mut dummy_langs = BTreeSet::new();
-                let mut dummy_tests = false;
-                let mut dummy_count = 0usize;
-                let mut dummy_hasher = Sha256::new();
-                let _ = walk_dir(
-                    &canon,
-                    &canon,
-                    &mut dummy_langs,
-                    &mut spec_candidates,
-                    &mut excluded_sensitive_hits,
-                    &mut dummy_tests,
-                    &mut dummy_count,
-                    &mut dummy_hasher,
-                );
+        if !ext_root.exists() || !ext_root.is_dir() {
+            unavailable_external_roots.push(ext_root.display().to_string());
+            continue;
+        }
+        match ext_root.canonicalize() {
+            Ok(canon) => {
+                if walk_external_specs(&canon, &mut spec_candidates, &mut excluded_sensitive_hits).is_err() {
+                    unavailable_external_roots.push(ext_root.display().to_string());
+                }
+            }
+            Err(_) => {
+                unavailable_external_roots.push(ext_root.display().to_string());
             }
         }
     }
@@ -107,7 +106,38 @@ pub fn discover_project_with_config(
         excluded_sensitive_hits,
         file_count,
         fingerprint: format!("{:x}", fp_hasher.finalize()),
+        unavailable_external_roots,
     })
+}
+
+fn walk_external_specs(
+    dir: &Path,
+    spec_candidates: &mut Vec<PathBuf>,
+    excluded_sensitive_hits: &mut Vec<String>,
+) -> std::io::Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.is_symlink() {
+            continue;
+        }
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+        if path.is_dir() {
+            if EXCLUDED_DIRS.contains(&name) {
+                continue;
+            }
+            walk_external_specs(&path, spec_candidates, excluded_sensitive_hits)?;
+        } else if path.is_file() {
+            if is_sensitive_or_runtime(name) {
+                excluded_sensitive_hits.push(path.display().to_string());
+                continue;
+            }
+            if is_spec_candidate(&path, name) {
+                spec_candidates.push(path);
+            }
+        }
+    }
+    Ok(())
 }
 
 fn walk_dir(

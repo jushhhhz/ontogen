@@ -16,6 +16,8 @@ pub struct CheckpointRecord {
     pub finding_count: usize,
     pub spec_count: usize,
     pub coverage_mode: String,
+    #[serde(default)]
+    pub assessment_digest: Option<String>,
 }
 
 pub fn write_checkpoint_bundle(bundle: &AssessmentBundle) -> Result<()> {

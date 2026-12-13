@@ -63,23 +63,34 @@ pub fn index_specifications(root: &Path, candidates: &[PathBuf]) -> Result<Speci
 }
 
 fn classify_kind(rel: &str) -> String {
-    let upper = rel.to_ascii_uppercase();
-    if upper.contains("PRD") {
+    let fname = std::path::Path::new(rel)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or(rel)
+        .to_ascii_uppercase();
+    let tokens: Vec<&str> = fname
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|t| !t.is_empty())
+        .collect();
+    if tokens.contains(&"PRD") {
         "prd".to_string()
-    } else if upper.contains("TRD") {
+    } else if tokens.contains(&"TRD") {
         "trd".to_string()
-    } else if upper.contains("SDD") {
+    } else if tokens.contains(&"SDD") {
         "sdd".to_string()
-    } else if upper.contains("ROADMAP") {
+    } else if tokens.contains(&"ROADMAP") {
         "roadmap".to_string()
-    } else if upper.contains("ADR") {
+    } else if tokens.contains(&"ADR") {
         "adr".to_string()
-    } else if upper.contains("AGENTS") {
+    } else if tokens.contains(&"AGENTS") {
         "agents".to_string()
-    } else if upper.contains("SPECS/") || upper.contains("CONTRACTS/") {
-        "contract_or_spec".to_string()
     } else {
-        "documentation".to_string()
+        let upper = rel.to_ascii_uppercase().replace('\\', "/");
+        if upper.contains("SPECS/") || upper.contains("CONTRACTS/") {
+            "contract_or_spec".to_string()
+        } else {
+            "documentation".to_string()
+        }
     }
 }
 

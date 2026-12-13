@@ -45,6 +45,8 @@ pub struct ArmMetrics {
     pub recall: f64,
     pub critical_bypass_hits: usize,
     pub total_audits_dispatched: usize,
+    #[serde(default)]
+    pub unnecessary_dispatches: usize,
     pub coverage_mode: String,
 }
 
@@ -232,13 +234,19 @@ fn evaluate_arm(arm: AuditArm, cases: &[EvalCase]) -> ArmMetrics {
     let mut fn_count = 0usize;
     let mut bypass_hits = 0usize;
     let mut dispatched = 0usize;
+    let mut unnecessary = 0usize;
+    let mut last_fixed_bucket = 0u64;
 
     for case in cases {
         let (should_audit, detected) = match arm {
             AuditArm::ArmAManualOnly => (false, false),
             AuditArm::ArmBFixedInterval => {
-                let on_interval = case.elapsed_secs % 1200 == 0;
-                (on_interval, on_interval && case.expected_detection)
+                let bucket = case.elapsed_secs / 1200;
+                let crossed = case.elapsed_secs > 0 && bucket > last_fixed_bucket;
+                if crossed {
+                    last_fixed_bucket = bucket;
+                }
+                (crossed, crossed && case.expected_detection)
             }
             AuditArm::ArmCAdaptive => {
                 let u = case.factors.compute_urgency(
@@ -250,7 +258,7 @@ fn evaluate_arm(arm: AuditArm, cases: &[EvalCase]) -> ArmMetrics {
                 if audit && case.is_critical_deterministic {
                     bypass_hits += 1;
                 }
-                let det = audit && case.expected_detection && !case.matches_approved_recipe;
+                let det = audit && case.expected_detection;
                 (audit, det)
             }
             AuditArm::ArmDAdaptiveWithRecipes => {
@@ -271,6 +279,9 @@ fn evaluate_arm(arm: AuditArm, cases: &[EvalCase]) -> ArmMetrics {
 
         if should_audit {
             dispatched += 1;
+            if !case.expected_detection {
+                unnecessary += 1;
+            }
         }
         match (detected, case.expected_detection) {
             (true, true) => tp += 1,
@@ -301,6 +312,36 @@ fn evaluate_arm(arm: AuditArm, cases: &[EvalCase]) -> ArmMetrics {
         recall,
         critical_bypass_hits: bypass_hits,
         total_audits_dispatched: dispatched,
+        unnecessary_dispatches: unnecessary,
         coverage_mode: "deterministic_harness_only".to_string(),
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlindedScore {
+    pub true_positives: usize,
+    pub false_positives: usize,
+    pub false_negatives: usize,
+    pub true_negatives: usize,
+}
+
+pub fn score_blinded_predictions(cases: &[EvalCase], predictions: &[(String, bool)]) -> BlindedScore {
+    let mut score = BlindedScore {
+        true_positives: 0,
+        false_positives: 0,
+        false_negatives: 0,
+        true_negatives: 0,
+    };
+    let pred_map: std::collections::HashMap<&str, bool> =
+        predictions.iter().map(|(id, p)| (id.as_str(), *p)).collect();
+    for c in cases {
+        let pred = pred_map.get(c.case_id.as_str()).copied().unwrap_or(false);
+        match (pred, c.expected_detection) {
+            (true, true) => score.true_positives += 1,
+            (true, false) => score.false_positives += 1,
+            (false, true) => score.false_negatives += 1,
+            (false, false) => score.true_negatives += 1,
+        }
+    }
+    score
 }

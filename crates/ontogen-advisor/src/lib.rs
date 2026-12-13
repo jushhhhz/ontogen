@@ -126,17 +126,59 @@ pub fn assess_workspace(workspace_root: &Path, options: &AssessOptions) -> Resul
         });
     }
 
+    if !discovery.unavailable_external_roots.is_empty() {
+        findings.push(Finding {
+            finding_id: "fnd-ext-root-unavailable".to_string(),
+            category: "coverage".to_string(),
+            title: "External specification root unavailable".to_string(),
+            description: format!(
+                "One or more configured external specification roots could not be read: {}",
+                discovery.unavailable_external_roots.join(", ")
+            ),
+            priority: Priority::P2,
+            evidence_state: EvidenceState::SupportedObservation,
+            status: FindingStatus::Open,
+            affected_locations: discovery.unavailable_external_roots.clone(),
+            recommended_approach: "Verify the external specification root path exists and is readable.".to_string(),
+        });
+    }
+
     let scheduling_policy = AuditSchedulingPolicy::default();
+    let revision = discovery
+        .git_head
+        .as_ref()
+        .map(|head| format!("{head}:{}", discovery.fingerprint))
+        .unwrap_or_else(|| discovery.fingerprint.clone());
+
+    use sha2::{Digest, Sha256};
+    let mut assess_hasher = Sha256::new();
+    assess_hasher.update(revision.as_bytes());
+    let mut spec_rows: Vec<(&str, &str, String)> = spec_index
+        .entries
+        .iter()
+        .map(|e| (e.path.as_str(), e.content_hash.as_str(), format!("{:?}", e.authority)))
+        .collect();
+    spec_rows.sort();
+    for (p, h, a) in spec_rows {
+        assess_hasher.update(p.as_bytes());
+        assess_hasher.update(h.as_bytes());
+        assess_hasher.update(a.as_bytes());
+    }
+    for u in &discovery.unavailable_external_roots {
+        assess_hasher.update(u.as_bytes());
+    }
+    let assessment_digest = format!("{:x}", assess_hasher.finalize());
 
     let checkpoint = CheckpointRecord {
         schema_version: ADVISOR_SCHEMA_VERSION.to_string(),
         checkpoint_id: format!("chk-{}", Utc::now().format("%Y%m%dT%H%M%SZ")),
         recorded_at: Utc::now().to_rfc3339(),
-        revision: discovery.git_head.as_ref().map(|head| format!("{head}:{}", discovery.fingerprint)).unwrap_or_else(|| discovery.fingerprint.clone()),
+        revision,
         depth: options.depth,
         finding_count: findings.len(),
         spec_count: spec_index.entries.len(),
         coverage_mode: "structural_only".to_string(),
+        assessment_digest: Some(assessment_digest),
     };
 
     let bundle = AssessmentBundle {
