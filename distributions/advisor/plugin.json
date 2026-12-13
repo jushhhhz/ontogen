@@ -2,7 +2,8 @@
   "name": "ontogen-advisor",
   "displayName": "Ontogen Advisor",
   "version": "0.1.0-dev",
-  "description": "General-purpose engineering critic, Vision Guard, specification auditor, roadmap guardian, and Adaptive Audit Engine powered by Ontogen.",
+  "description": "Independent engineering critic, Auditor, Architect, and Mentor powered by Ontogen.",
+  "logo": "assets/logo.png",
   "author": "Joshua Ray P. Calago",
   "suggestedPrompts": [
     "/advisor",
