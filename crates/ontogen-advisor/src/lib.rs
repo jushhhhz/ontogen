@@ -1,9 +1,11 @@
 pub mod audit;
+pub mod changelog;
 pub mod checkpoint;
 pub mod discovery;
 pub mod findings;
 pub mod ontogen_bridge;
 pub mod pim;
+pub mod queue;
 pub mod report;
 pub mod roadmap;
 pub mod specs;

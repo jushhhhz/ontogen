@@ -3,6 +3,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use ontogen_advisor::audit::AuditDepth;
+use ontogen_advisor::changelog::{append_journal_event, detect_git_change_event, reconcile_changelog};
+use ontogen_advisor::queue::{is_paused, read_queue, run_hook_stop, set_paused};
 use ontogen_advisor::report::render_markdown_report;
 use ontogen_advisor::{AssessOptions, assess_workspace};
 
@@ -41,6 +43,26 @@ enum Commands {
         #[arg(long, default_value = ".")]
         workspace: PathBuf,
     },
+    Changelog {
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+        #[arg(long)]
+        reconcile: bool,
+        #[arg(long)]
+        record_change: bool,
+    },
+    Audit {
+        #[arg(value_name = "ACTION")]
+        action: String,
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+    },
+    Hook {
+        #[arg(value_name = "EVENT")]
+        event: String,
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+    },
 }
 
 fn main() -> ExitCode {
@@ -57,6 +79,13 @@ fn main() -> ExitCode {
         Commands::Specs { workspace } => run_assess(&workspace, true, false, AuditDepth::Level2TargetedAudit),
         Commands::Roadmap { workspace } => run_assess(&workspace, true, false, AuditDepth::Level3MilestoneAudit),
         Commands::Status { workspace } => run_assess(&workspace, true, false, AuditDepth::Level0PassiveObservation),
+        Commands::Changelog {
+            workspace,
+            reconcile,
+            record_change,
+        } => run_changelog(&workspace, reconcile, record_change),
+        Commands::Audit { action, workspace } => run_audit_cmd(&action, &workspace),
+        Commands::Hook { event, workspace } => run_hook_cmd(&event, &workspace),
     };
 
     match res {
@@ -87,6 +116,50 @@ fn run_assess(
         println!("{}", serde_json::to_string_pretty(&bundle)?);
     } else {
         print!("{}", render_markdown_report(&bundle));
+    }
+    Ok(())
+}
+
+fn run_changelog(workspace: &PathBuf, reconcile: bool, record_change: bool) -> ontogen_advisor::Result<()> {
+    let mut recorded = false;
+    if record_change {
+        if let Some(ev) = detect_git_change_event(workspace, "cli-changelog")? {
+            recorded = append_journal_event(workspace, ev)?;
+        }
+    }
+    let res = if reconcile {
+        Some(reconcile_changelog(workspace)?)
+    } else {
+        None
+    };
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&serde_json::json!({
+            "recorded": recorded,
+            "reconciled": res
+        }))?
+    );
+    Ok(())
+}
+
+fn run_audit_cmd(action: &str, workspace: &PathBuf) -> ontogen_advisor::Result<()> {
+    let out = match action {
+        "pause" => serde_json::to_value(set_paused(workspace, true)?)?,
+        "resume" => serde_json::to_value(set_paused(workspace, false)?)?,
+        "queue" => serde_json::to_value(read_queue(workspace)?)?,
+        _ => serde_json::json!({
+            "paused": is_paused(workspace)?,
+            "queued_count": read_queue(workspace)?.len()
+        }),
+    };
+    println!("{}", serde_json::to_string_pretty(&out)?);
+    Ok(())
+}
+
+fn run_hook_cmd(event: &str, workspace: &PathBuf) -> ontogen_advisor::Result<()> {
+    if event == "stop" {
+        let out = run_hook_stop(workspace)?;
+        println!("{}", serde_json::to_string(&out)?);
     }
     Ok(())
 }
