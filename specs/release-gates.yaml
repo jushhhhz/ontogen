@@ -1,4 +1,5 @@
 schema_version: "1.0"
+status: approved
 
 release_gates:
   plugin_v04:

@@ -1,3 +1,7 @@
+---
+status: approved
+---
+
 # Canonical SQLite Schema v2 Contract (`ADR-002`, `ADR-004`, `ADR-010`, `C-01`)
 
 ## 1. Registry Table (`registry.sqlite3`)

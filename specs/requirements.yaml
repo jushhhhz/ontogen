@@ -1,4 +1,5 @@
 schema_version: "1.0"
+status: approved
 
 requirements:
   - id: ONT-COMMON-001
@@ -18,10 +19,10 @@ requirements:
     source_refs: [ADR-002, ADR-004, C-01]
     priority: P0
     approval_status: approved
-    implementation_status: partial
-    verification_status: partial
+    implementation_status: implemented
+    verification_status: verified
     acceptance_criteria: "registry.sqlite3 uses PRAGMA user_version = 2, BEGIN IMMEDIATE writes, ?mode=ro reads, and active.json export."
-    verification_method: "ontogen-rs cargo test (5/5); plugin ontogen-core pending G2 convergence"
+    verification_method: "commit dc6ce1d: cargo test --workspace (15/15 passing, 0 warnings)"
 
   - id: ONT-DB-002
     title: Idempotent operation IDs and online SHA-256 backup/restore
@@ -29,10 +30,10 @@ requirements:
     source_refs: [SDD-0.3-S5, SDD-0.3-S8]
     priority: P0
     approval_status: approved
-    implementation_status: partial
-    verification_status: partial
+    implementation_status: implemented
+    verification_status: verified
     acceptance_criteria: "operation_id partial unique index prevents duplicate events; backup/restore verifies SHA-256."
-    verification_method: "ontogen-rs test_schema_v2_and_snapshot_and_backup_restore + test_ontogen.py (11/11)"
+    verification_method: "commit dc6ce1d: convergence + reliability tests (15/15 passing) + test_ontogen.py (11/11)"
 
   - id: ONT-SEC-001
     title: Strict failure-taint and user-only approval/rollback

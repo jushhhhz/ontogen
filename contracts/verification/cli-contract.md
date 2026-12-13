@@ -1,3 +1,7 @@
+---
+status: approved
+---
+
 # Unified `ontogen verify` CLI Contract (`ADR-009`)
 
 ## Command Family

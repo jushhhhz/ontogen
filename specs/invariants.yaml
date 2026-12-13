@@ -1,4 +1,5 @@
 schema_version: "1.0"
+status: approved
 
 invariants:
   - id: ONT-DB-001
