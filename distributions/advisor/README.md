@@ -1,7 +1,16 @@
-# Ontogen Advisor (`0.1.0-dev` — ADV-1 MVP)
+# Ontogen Advisor (`v0.1.0`)
 
-Independent Antigravity companion plugin for **Ontogen Advisor** (`/advisor`) and **Vision Guard**.
+Independent engineering critic, Auditor, Architect, and Mentor for Antigravity, with an optional native Rust structural assessment binary (`bin/ontogen-advisor.exe`).
 
-- Coexists with `ontogen` (`v0.4.0`) without duplicating `registry.sqlite3`, MCP servers, or recipe approval.
-- Source and specification review is **read-only by default**.
-- Recipe approval and rollback remain strictly user-operated (`ADR-003`).
+## Usage
+- Invoke `/advisor`, `/advisor quick`, `/advisor specs`, `/advisor roadmap`, or `/advisor status` in Antigravity.
+- Run on-demand structural coverage directly:
+  ```powershell
+  bin\ontogen-advisor.exe assess --workspace <path> --json
+  ```
+
+## Scope & Limitations
+- **Read-Only Default:** Source and specification review is read-only unless explicitly authorized.
+- **Structural Coverage (`structural_only`):** `ontogen-advisor.exe` performs structural workspace/spec/Ontogen checks only; it does not assess behavioral alignment.
+- **Approval Boundary (`ADR-003`):** Never approves or rolls back Ontogen recipes.
+- **No Always-On Watchers:** On-demand only; no background desktop observation.
