@@ -1,14 +1,18 @@
 <div align="center">
 
+<img src="distributions/advisor/assets/logo.png" alt="Ontogen Logo" width="96" />
+
 # Ontogen
 
 **One local Rust core. Three focused tools that turn hard-won lessons into verifiable, reversible workflows—without retraining a model.**
 
 ![Rust 2024](https://img.shields.io/badge/Rust-2024-orange)
 ![SQLite v2](https://img.shields.io/badge/SQLite-Schema%20v2-blue)
-![Tests 30/30](https://img.shields.io/badge/Workspace%20Tests-30%2F30%20Passing-brightgreen)
+![Tests 33/33](https://img.shields.io/badge/Workspace%20Tests-33%2F33%20Passing-brightgreen)
+![Platform Windows x64](https://img.shields.io/badge/Platform-Windows%20x64-0078D6)
 ![License MIT](https://img.shields.io/badge/License-MIT-lightgrey)
-![Status Private Research](https://img.shields.io/badge/Status-Private%20Research-informational)
+
+[Products](#meet-the-suite) · [Downloads](#downloads--installation) · [Architecture](#architecture-at-a-glance) · [Quick Start](#quick-start) · [Guarantees](#built-on-strict-guarantees)
 
 </div>
 
@@ -22,9 +26,35 @@
 
 ---
 
+## Product Lineup
+
+| Product | Role | Status | Distribution |
+| :--- | :--- | :---: | :--- |
+| **Ontogen Plugin** | In-IDE verification control plane & MCP App Review UI | **Live** | [Ontogen-Antigravity-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/latest/download/Ontogen-Antigravity-win-x64.zip) |
+| **Ontogen Advisor** | Independent 4-mode critic, Auditor, Architect & Mentor | **Preview (`v0.1.2`)** | [Ontogen-Advisor-0.1.2-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.2/Ontogen-Advisor-0.1.2-win-x64.zip) |
+| **Ontogen AI** | Offline local-first runtime (`llama.cpp` Ring 1) | **Deferred (`1.5B` advisory-only)** | `crates/ontogen-inference` |
+
+---
+
 ## Meet the Suite
 
-### 1. Ontogen AI *(Standalone Local Runtime)*
+### 1. Ontogen Plugin *(Antigravity Verification Control Plane)*
+> **Catch regressions inside your IDE before they ship.**
+
+Built in `crates/ontogen-mcp` + `crates/ontogen-cli`, **Ontogen Plugin** is a single native executable (`ontogen`) with **zero Python runtime** (`ADR-007`) and **zero Codex coupling** (`ADR-005`):
+- **Embedded MCP App Review UI:** Inspect unified diffs, 15-item anti-bloat metrics, and paired evaluations directly in Antigravity (`ui://ontogen/review.html`), with app-only approve/rollback controls.
+- **Hybrid `verify`:** Combines deterministic mechanical checks (`command` + pure-Rust `forbid_regex`) with behavioral rubrics—reporting explicit decisions (`not_applicable`, `unverified`, `inconclusive`, `failed`, `passed`).
+- **Portable & measurable:** Share declarative checks across repos via `.ontogen/active.json` (with `command_ref` SHA-256 verification), track live efficacy with `telemetry`, and bootstrap in seconds with `init --preset` (`python-persistence`, `appsec-cwe`, `rust-workspace`).
+
+### 2. Ontogen Advisor *(Independent Critic, Auditor, Architect & Mentor)*
+> **The teammate that challenges assumptions and keeps your project honest.**
+
+Built in `crates/ontogen-advisor` and shipped as a standalone global Antigravity plugin (`distributions/advisor`, **`v0.1.2`**), **Ontogen Advisor** provides:
+- **4-Mode Reviews (`/advisor`):** Separates **Auditor** (observed facts vs. unknowns), **Critic** (riskiest assumption or confound), **Architect** (concrete options + residual risks), and **Mentor** (one check you can run yourself).
+- **Honest Structural Coverage:** Explicitly reports **`coverage_mode: structural_only`**—never pretending a file scan proves behavioral alignment.
+- **Drift & Queue Discipline:** Uses working-content SHA-256 fingerprinting (`HEAD:fingerprint`) + `assessment_digest`, requires explicit `status: approved` headers for spec authority, and executes real `assess_workspace` runs with `report_sha256` binding in its AAE queue.
+
+### 3. Ontogen AI *(Standalone Local Runtime)*
 > **Your offline, local-first assistant and verification engine.**
 
 Built in `crates/ontogen-inference`, **Ontogen AI** pairs Ring 0's event-sourced registry with a pinned `llama.cpp` AVX2 CPU sidecar (Ring 1) for **fixed-weight procedural adaptation**:
@@ -34,42 +64,9 @@ Built in `crates/ontogen-inference`, **Ontogen AI** pairs Ring 0's event-sourced
 
 ---
 
-### 2. Ontogen Plugin *(Antigravity Verification Control Plane)*
-> **Catch regressions inside your IDE before they ship.**
+## Downloads & Installation
 
-Built in `crates/ontogen-mcp` + `crates/ontogen-cli`, **Ontogen Plugin** is a single native executable (`ontogen`) with **zero Python runtime** (`ADR-007`) and **zero Codex coupling** (`ADR-005`):
-- **Embedded MCP App Review UI:** Inspect unified diffs, 15-item anti-bloat metrics, and paired evaluations directly in Antigravity (`ui://ontogen/review.html`), with app-only approve/rollback controls.
-- **Hybrid `verify`:** Combines deterministic mechanical checks (`command` + pure-Rust `forbid_regex`) with behavioral rubrics—reporting explicit decisions (`not_applicable`, `unverified`, `inconclusive`, `failed`, `passed`).
-- **Portable & measurable:** Share declarative checks across repos via `.ontogen/active.json` (with `command_ref` SHA-256 verification), track live efficacy with `telemetry`, and bootstrap in seconds with `init --preset` (`python-persistence`, `appsec-cwe`, `rust-workspace`).
-
----
-
-### 3. Ontogen Advisor *(Independent Critic, Auditor, Architect & Mentor)*
-> **The teammate that challenges assumptions and keeps your project honest.**
-
-Built in `crates/ontogen-advisor` and shipped as a standalone global Antigravity plugin (`distributions/advisor`, **`v0.1.0`**), **Ontogen Advisor** provides:
-- **4-Mode Reviews (`/advisor`):** Separates **Auditor** (observed facts vs. unknowns), **Critic** (riskiest assumption or confound), **Architect** (concrete options + residual risks), and **Mentor** (one check you can run yourself).
-- **Honest Structural Coverage:** Explicitly reports **`coverage_mode: structural_only`**—never pretending a file scan proves behavioral alignment.
-- **Drift & Queue Discipline:** Uses working-content SHA-256 fingerprinting (`HEAD:fingerprint`), requires explicit `status: approved` headers for spec authority, and executes real `assess_workspace` runs with `report_sha256` binding in its AAE queue.
-
----
-
-## Architecture at a Glance
-
-```mermaid
-flowchart TB
-  CORE["ontogen-core (Ring 0)<br/>SQLite v2 Event Log · Operation IDs · Failure-Taint · Approval & Rollback · Mechanical Checks"]
-  CORE --> AI["Ontogen AI (Standalone)<br/>ontogen-inference · Ring 1 llama.cpp"]
-  CORE --> PLUGIN["Ontogen Plugin (Antigravity)<br/>ontogen-mcp · CLI · Review App UI"]
-  CORE --> ADVISOR["Ontogen Advisor<br/>ontogen-advisor · 4-Mode Critic & Auditor"]
-```
-
----
-
-## Download & Install (Ontogen Plugin)
-
-Download the latest standalone Windows x64 Antigravity plugin (zero Python dependency):
-
+### Ontogen Plugin (Windows x64)
 - **Direct Download (Latest):** [Ontogen-Antigravity-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/latest/download/Ontogen-Antigravity-win-x64.zip)
 - **All Releases & Checksums:** [GitHub Releases](https://github.com/jushhhhz/ontogen/releases)
 
@@ -80,10 +77,7 @@ agy plugin validate --strict .\ontogen-pkg\ontogen
 agy plugin install .\ontogen-pkg\ontogen
 ```
 
-### Download & Install (Ontogen Advisor — Windows x64 Preview)
-
-Download the standalone **Ontogen Advisor** Antigravity plugin (`advisor-v0.1.2`, zero Python dependency):
-
+### Ontogen Advisor (Windows x64 Preview — `advisor-v0.1.2`)
 - **Direct Download (`advisor-v0.1.2`):** [Ontogen-Advisor-0.1.2-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.2/Ontogen-Advisor-0.1.2-win-x64.zip)
 - **Release & Checksums (`SHA256SUMS.txt`):** [advisor-v0.1.2 Release](https://github.com/jushhhhz/ontogen/releases/tag/advisor-v0.1.2)
 
@@ -94,8 +88,20 @@ agy plugin validate --strict .\advisor-pkg\ontogen-advisor
 agy plugin install .\advisor-pkg\ontogen-advisor
 ```
 
-- **Platform Support:** Prebuilt release zips target **Windows x64** (`ontogen-advisor.exe`, zero Python dependency). On **macOS/Linux**, build from source with `cargo build --release --locked -p ontogen-advisor`.
-- **Early-Tester Scope & Expectations:** The native binary provides deterministic structural checks (`coverage_mode: structural_only`), spec/PIM/roadmap indexing, `.advisor/journal.jsonl` + `CHANGELOG.md` reconciliation, AAE queue/hook scheduling, and Ontogen verification receipts. Deeper semantic criticism is provided by the host Antigravity agent via `/advisor`; live multi-repo LLM behavioral grading (`ADV-6`) is not yet completed.
+- **Platform Support:** Prebuilt release zips target **Windows x64** (zero Python dependency). On **macOS/Linux**, build from source with `cargo build --release --locked -p ontogen-advisor` or `cargo build --release --locked -p ontogen-cli`.
+- **Early-Tester Scope & Expectations:** The native `ontogen-advisor` binary provides deterministic structural checks (`coverage_mode: structural_only`), spec/PIM/roadmap indexing, `.advisor/journal.jsonl` + `CHANGELOG.md` reconciliation, AAE queue/hook scheduling, and Ontogen verification receipts. Deeper semantic criticism is provided by the host Antigravity agent via `/advisor`; live multi-repo LLM behavioral grading (`ADV-6`) is not yet completed.
+
+---
+
+## Architecture at a Glance
+
+```mermaid
+flowchart TB
+  CORE["ontogen-core (Ring 0)<br/>SQLite v2 Event Log · Operation IDs · Failure-Taint · Approval & Rollback · Mechanical Checks"]
+  CORE --> PLUGIN["Ontogen Plugin (Antigravity)<br/>ontogen-mcp · CLI · Review App UI"]
+  CORE --> ADVISOR["Ontogen Advisor<br/>ontogen-advisor · 4-Mode Critic & Auditor"]
+  CORE --> AI["Ontogen AI (Standalone)<br/>ontogen-inference · Ring 1 llama.cpp"]
+```
 
 ---
 
@@ -121,7 +127,7 @@ ontogen-advisor assess --workspace . --json
 | `crates/ontogen-mcp` | Stdio MCP server + embedded `527 KB` MCP App Review UI |
 | `crates/ontogen-inference` | Standalone Ring 1 `llama.cpp` sidecar, `[F#:L####]` slicer, span validator, `standalone.sqlite3` |
 | `crates/ontogen-advisor` | Native `ontogen-advisor` binary (workspace discovery, spec authority, `CHANGELOG.md` engine, AAE queue) |
-| `distributions/advisor` | Standalone Antigravity Advisor plugin bundle (`v0.1.0`) |
+| `distributions/advisor` | Standalone Antigravity Advisor plugin bundle (`v0.1.2`) |
 | `distributions/plugin` | Standalone Antigravity Ontogen plugin bundle (packaged by GitHub Actions) |
 | `.github/workflows/release-plugin.yml` | Automated Windows x64 Ontogen plugin release builder & publisher |
 | `.github/workflows/release-advisor.yml` | Automated Windows x64 Ontogen Advisor release builder & publisher |
