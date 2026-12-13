@@ -128,12 +128,27 @@ fn extract_changed_symbols(diff_text: &str) -> BTreeSet<String> {
         "NULL", "DEFAULT", "UPDATE", "SET", "WHERE", "PRAGMA", "ON", "OFF",
     ];
     for line in diff_text.lines() {
-        if !line.starts_with('+') || line.starts_with("+++") {
+        if line.starts_with("+++") || line.starts_with("---") {
             continue;
         }
-        for tok in line[1..].split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
-            if tok.len() >= 4 && !stop.contains(&tok) && tok.chars().any(|c| c.is_ascii_alphabetic()) {
-                syms.insert(tok.to_ascii_lowercase());
+        if line.starts_with('+') {
+            for tok in line[1..].split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+                if tok.len() >= 4 && !stop.contains(&tok) && tok.chars().any(|c| c.is_ascii_alphabetic()) {
+                    syms.insert(tok.to_ascii_lowercase());
+                }
+            }
+        } else if line.starts_with(' ') || line.starts_with("@@") {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            for w in words.windows(2) {
+                if matches!(w[0], "fn" | "def" | "function" | "class" | "struct" | "impl") {
+                    let ident = w[1]
+                        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                        .next()
+                        .unwrap_or("");
+                    if ident.len() >= 4 && !stop.contains(&ident) {
+                        syms.insert(ident.to_ascii_lowercase());
+                    }
+                }
             }
         }
     }

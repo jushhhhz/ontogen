@@ -58,7 +58,29 @@ def stratified_sample(cases: list[dict], per_family: int) -> list[dict]:
         by_fam.setdefault(c["incident_family_id"], []).append(c)
     out = []
     for fam in sorted(by_fam):
-        out.extend(by_fam[fam][:per_family])
+        fam_cases = by_fam[fam]
+        if per_family >= len(fam_cases):
+            out.extend(fam_cases)
+            continue
+        chosen = []
+        by_verdict: dict[str, list[dict]] = {}
+        for fc in fam_cases:
+            by_verdict.setdefault(fc["expected_verdict"], []).append(fc)
+        verdict_order = ["supported", "insufficient_evidence", "contradicted"]
+        idx = 0
+        while len(chosen) < per_family:
+            added = False
+            for v in verdict_order:
+                if len(chosen) >= per_family:
+                    break
+                bucket = by_verdict.get(v, [])
+                if idx < len(bucket):
+                    chosen.append(bucket[idx])
+                    added = True
+            if not added:
+                break
+            idx += 1
+        out.extend(chosen)
     return out
 
 
@@ -120,6 +142,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--per-family", type=int, default=2, help="Cases per family (6 = full 48/30)")
     parser.add_argument("--max-tokens", type=int, default=140)
+    parser.add_argument("--output", type=Path, default=ABL_DIR / "ablation_report.json")
     args = parser.parse_args()
 
     ho_all = json.loads(HELD_OUT_PATH.read_text(encoding="utf-8"))["cases"]
@@ -170,7 +193,8 @@ def main() -> int:
         def run_split(split_name: str, cases: list[dict]) -> dict:
             nonlocal peak_rss
             arm_outputs = {1: {}, 2: {}, 3: {}, 4: {}}
-            for c in cases:
+            for idx_c, c in enumerate(cases, start=1):
+                print(f"[{split_name} {idx_c}/{len(cases)}] {c['id']} ({c['expected_verdict']})", flush=True)
                 dp = fixtures / f"{c['id']}.patch"
                 lp = fixtures / f"{c['id']}.log"
                 dp.write_text(c["diff"], encoding="utf-8")
@@ -231,7 +255,7 @@ def main() -> int:
         ho_res = run_split("held_out", ho_cases)
         ret_res = run_split("retention", ret_cases)
         report = {"per_family": args.per_family, "peak_rss_mb": peak_rss, "held_out": ho_res, "retention": ret_res}
-        (ABL_DIR / "ablation_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report, indent=2))
         return 0
     finally:

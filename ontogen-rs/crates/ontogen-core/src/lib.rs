@@ -315,6 +315,22 @@ mod tests {
         };
         let (fixed2, _) = apply_declarative_validators(&env, "code-verification", Some(diff), Some(unrelated_log), &sliced2, out2);
         assert_eq!(fixed2.verdict, "insufficient_evidence");
+
+        // Context-line enclosing function name should match passing test
+        let ctx_diff = "--- a/src/provider.rs\n+++ b/src/provider.rs\n@@ -12,4 +12,6 @@\n pub fn fallback_fetch(p: &str, s: &str) -> Result<String, u16> {\n+    call(p).or_else(|_| call(s))\n }\n";
+        let pass_log = "running 1 test\ntest provider::tests::test_fallback_fetch_on_503 ... ok\n";
+        let sliced3 = build_line_tagged_context(&[
+            ArtifactInput { label: "diff".into(), path: None, content: ctx_diff.into() },
+            ArtifactInput { label: "log".into(), path: None, content: pass_log.into() },
+        ], 4000);
+        let out3 = VerifyOutput {
+            verdict: "supported".into(),
+            evidence_refs: vec!["[F1:L0004]".into()],
+            explanation: "ok".into(),
+            next_check: "None".into(),
+        };
+        let (fixed3, _) = apply_declarative_validators(&env, "code-verification", Some(ctx_diff), Some(pass_log), &sliced3, out3);
+        assert_eq!(fixed3.verdict, "supported");
     }
 
     #[test]
