@@ -581,10 +581,15 @@ fn main() -> ExitCode {
         }
         return ExitCode::SUCCESS;
     }
+    let verifying = matches!(&cli.command, Some(Commands::Verify(_)));
     match run(cli) {
         Ok(val) => {
             println!("{}", serde_json::to_string_pretty(&val).unwrap_or_else(|_| "{}".to_string()));
-            ExitCode::SUCCESS
+            if verifying && (val["decision"] == "failed" || val["overall_passed"] == false) {
+                ExitCode::FAILURE
+            } else {
+                ExitCode::SUCCESS
+            }
         }
         Err(e) => {
             eprintln!("Error: {e}");

@@ -9,6 +9,22 @@ use ontogen_core::recipe::active_recipe_info;
 use tempfile::TempDir;
 
 #[test]
+fn test_advisor_verify_failure_exit_code() {
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path();
+    cmd_init(root, "appsec-cwe", true).unwrap();
+    fs::create_dir(root.join("logs")).unwrap();
+    fs::write(root.join("logs/audit.jsonl"), "SUPER_SECRET").unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_ontogen-advisor"))
+        .args(["verify", "--workspace"]).arg(root)
+        .args(["--workflow", "security-verification"])
+        .output().unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["decision"], "failed");
+    assert_eq!(output.status.code(), Some(1));
+}
+
+#[test]
 fn test_adv4_graceful_degradation_without_ontogen() {
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();

@@ -251,7 +251,7 @@ fn is_spec_candidate(path: &Path, name: &str) -> bool {
     }
 
     const TOKENS: &[&str] = &[
-        "VISION", "PRINCIPLES", "PRD", "TRD", "SDD", "SRS", "ARCHITECTURE",
+        "VISION", "PRINCIPLES", "PRD", "TRD", "SDD", "SRS", "SPEC", "ARCHITECTURE",
         "ROADMAP", "TASKS", "AGENTS", "HANDOFF", "CHANGELOG", "README", "ADR",
     ];
     upper

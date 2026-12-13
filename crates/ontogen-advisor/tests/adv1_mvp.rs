@@ -10,6 +10,25 @@ use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
 #[test]
+fn test_root_spec_discovery_and_classification() {
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path();
+    for name in ["SPEC.md", "Api-Spec.MD", "spectator.md", "SPEC.rs"] {
+        fs::write(root.join(name), "# Requirements").unwrap();
+    }
+    let bundle = assess_workspace(root, &AssessOptions {
+        depth: AuditDepth::Level2TargetedAudit,
+        write_checkpoint: false,
+        quick: false,
+    }).unwrap();
+    let specs = bundle.spec_index.entries;
+    assert_eq!(specs.len(), 2);
+    for name in ["SPEC.md", "Api-Spec.MD"] {
+        assert!(specs.iter().any(|s| s.path == name && s.kind == "contract_or_spec"));
+    }
+}
+
+#[test]
 fn test_adv1_non_git_discovery_specs_pim_roadmap_and_readonly_guarantee() {
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();

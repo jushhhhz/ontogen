@@ -240,7 +240,16 @@ fn test_unified_verify_dispatcher_contract() {
         .args(["--workspace", ws.to_str().unwrap(), "verify", "hybrid", "--workflow", "security-verification"])
         .output()
         .unwrap();
-    assert!(hyb_out.status.success());
+    assert_eq!(hyb_out.status.code(), Some(1));
+    for mode in [None, Some("mechanical")] {
+        let out = Command::new(ontogen_bin())
+            .arg("--workspace").arg(ws).arg("verify").args(mode)
+            .args(["--workflow", "security-verification"])
+            .output().unwrap();
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(report["decision"], "failed");
+        assert_eq!(out.status.code(), Some(1));
+    }
     let hv: Value = serde_json::from_slice(&hyb_out.stdout).unwrap();
     assert_eq!(hv["overall_passed"], json!(false));
 }

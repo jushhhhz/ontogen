@@ -86,7 +86,7 @@ fn classify_kind(rel: &str) -> String {
         "agents".to_string()
     } else {
         let upper = rel.to_ascii_uppercase().replace('\\', "/");
-        if upper.contains("SPECS/") || upper.contains("CONTRACTS/") {
+        if tokens.contains(&"SPEC") || upper.contains("SPECS/") || upper.contains("CONTRACTS/") {
             "contract_or_spec".to_string()
         } else {
             "documentation".to_string()

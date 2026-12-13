@@ -101,6 +101,7 @@ enum Commands {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    let mut exit_code = ExitCode::SUCCESS;
     let res = match cli.command {
         Commands::Assess {
             workspace,
@@ -126,6 +127,9 @@ fn main() -> ExitCode {
             record_receipt,
         } => {
             let receipt = run_ontogen_verification(&workspace, &workflow, None, record_receipt);
+            if matches!(receipt.decision.as_str(), "failed" | "error") {
+                exit_code = ExitCode::FAILURE;
+            }
             serde_json::to_string_pretty(&receipt)
                 .map(|s| println!("{s}"))
                 .map_err(Into::into)
@@ -176,7 +180,7 @@ fn main() -> ExitCode {
     };
 
     match res {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(()) => exit_code,
         Err(e) => {
             eprintln!("ontogen-advisor error: {e}");
             ExitCode::FAILURE
