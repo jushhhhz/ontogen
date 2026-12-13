@@ -65,3 +65,57 @@ fn migration_retry_preserves_both_generations() {
     assert_eq!(fs::read(old).unwrap(), b"older attempt");
     assert_eq!(db::check_schema_version_ro(&copy).unwrap(), 1);
 }
+
+#[test]
+fn run_eval_drains_verbose_child_without_deadlock() {
+    let d = tempdir().unwrap();
+    let ws = d.path();
+    let conn = db::open_rw_registry(ws).unwrap();
+    let suite_path = ws.join("suite.json");
+    fs::write(
+        &suite_path,
+        json!({
+            "name": "verbose-suite",
+            "cases": [
+                {"id": "v1", "criterion": "verbose pass", "command": ["python", "-c", "import sys;print('a'*1048576);print('b'*1048576,file=sys.stderr)"]},
+                {"id": "v2", "criterion": "verbose pass 2", "command": ["python", "-c", "print('ok')"]},
+                {"id": "v3", "criterion": "verbose pass 3", "command": ["python", "-c", "print('ok')"]}
+            ]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let cand_file = ws.join("cand.md");
+    fs::write(&cand_file, "1. Keep verbose runners clean").unwrap();
+    conn.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let fb = ontogen_core::commands::cmd_feedback(&conn, "code-verification", "antigravity", "verbose", None).unwrap();
+    let cand = ontogen_core::commands::cmd_propose(
+        &conn,
+        ws,
+        "code-verification",
+        "baseline-v1",
+        fb["id"].as_str().unwrap(),
+        "diag",
+        &cand_file,
+        &["*".into()],
+        false,
+        None,
+    )
+    .unwrap();
+    let suite = ontogen_core::commands::cmd_suite_register(&conn, "code-verification", &suite_path, None).unwrap();
+    let res = ontogen_core::commands::cmd_run_eval(
+        &conn,
+        cand["id"].as_str().unwrap(),
+        suite["id"].as_str().unwrap(),
+        ws,
+        ws,
+        "antigravity",
+        4,
+        "verbose test",
+        None,
+    )
+    .unwrap();
+    conn.execute_batch("COMMIT").unwrap();
+    assert_eq!(res["candidate_failures"], 0);
+    assert_eq!(res["inconclusive_cases"], 0);
+}

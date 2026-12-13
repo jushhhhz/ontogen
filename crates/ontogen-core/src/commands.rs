@@ -602,6 +602,33 @@ fn run_arm_case(arm_dir: &Path, case: &Value, timeout_s: u64) -> Result<(Option<
 
     let t0 = Instant::now();
     let mut child = cmd.spawn()?;
+    let stdout_handle = child.stdout.take().map(|mut s| {
+        std::thread::spawn(move || {
+            let mut h = Sha256::new();
+            let mut buf = [0u8; 8192];
+            while let Ok(n) = s.read(&mut buf) {
+                if n == 0 {
+                    break;
+                }
+                h.update(&buf[..n]);
+            }
+            h.finalize()
+        })
+    });
+    let stderr_handle = child.stderr.take().map(|mut s| {
+        std::thread::spawn(move || {
+            let mut h = Sha256::new();
+            let mut buf = [0u8; 8192];
+            while let Ok(n) = s.read(&mut buf) {
+                if n == 0 {
+                    break;
+                }
+                h.update(&buf[..n]);
+            }
+            h.finalize()
+        })
+    });
+
     let timeout = Duration::from_secs(timeout_s);
     let status = loop {
         if let Some(st) = child.try_wait()? {
@@ -616,19 +643,27 @@ fn run_arm_case(arm_dir: &Path, case: &Value, timeout_s: u64) -> Result<(Option<
     };
 
     let Some(st) = status else {
+        if let Some(h) = stdout_handle {
+            let _ = h.join();
+        }
+        if let Some(h) = stderr_handle {
+            let _ = h.join();
+        }
         return Ok((None, format!("timeout>{timeout_s}s")));
     };
 
     let elapsed_ms = t0.elapsed().as_millis();
-    let mut out_bytes = Vec::new();
-    if let Some(mut stdout) = child.stdout.take() {
-        let _ = stdout.read_to_end(&mut out_bytes);
-    }
-    if let Some(mut stderr) = child.stderr.take() {
-        let _ = stderr.read_to_end(&mut out_bytes);
-    }
     let mut hasher = Sha256::new();
-    hasher.update(&out_bytes);
+    if let Some(h) = stdout_handle {
+        if let Ok(d) = h.join() {
+            hasher.update(d);
+        }
+    }
+    if let Some(h) = stderr_handle {
+        if let Ok(d) = h.join() {
+            hasher.update(d);
+        }
+    }
     let out_hash: String = hasher
         .finalize()
         .iter()
