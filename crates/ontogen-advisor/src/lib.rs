@@ -2,6 +2,7 @@ pub mod audit;
 pub mod changelog;
 pub mod checkpoint;
 pub mod discovery;
+pub mod eval;
 pub mod findings;
 pub mod governance;
 pub mod ontogen_bridge;

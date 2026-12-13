@@ -5,6 +5,7 @@ use clap::{Parser, Subcommand};
 use ontogen_advisor::audit::{AuditDepth, AuditSchedulingPolicy};
 use ontogen_advisor::changelog::{append_journal_event, detect_git_change_event, reconcile_changelog};
 use ontogen_advisor::discovery::discover_project;
+use ontogen_advisor::eval::{default_adv6_fixture_manifest, run_adv6_evaluation};
 use ontogen_advisor::ontogen_bridge::{propose_qualified_experience, run_ontogen_verification};
 use ontogen_advisor::queue::{
     dispatch_next_audit, is_paused, read_queue, run_hook_stop, set_paused,
@@ -92,6 +93,10 @@ enum Commands {
         #[arg(long)]
         operation_id: Option<String>,
     },
+    Eval {
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -147,6 +152,27 @@ fn main() -> ExitCode {
                 .map(|s| println!("{s}"))
                 .map_err(Into::into)
         }),
+        Commands::Eval { json } => {
+            let report = run_adv6_evaluation(&default_adv6_fixture_manifest());
+            if json {
+                serde_json::to_string_pretty(&report)
+                    .map(|s| println!("{s}"))
+                    .map_err(Into::into)
+            } else {
+                println!("# ADV-6 Deterministic Evaluation ({})\n", report.dataset_version);
+                println!("- **Isolated from Ontogen 48/30:** `{}`", report.isolated_from_ontogen_48_30);
+                println!("- **Note:** {}\n", report.note);
+                println!("| Arm | TP | FP | FN | Precision | Recall | Critical Bypass | Dispatched |");
+                println!("|---|---:|---:|---:|---:|---:|---:|---:|");
+                for a in &report.arms {
+                    println!(
+                        "| `{:?}` | {} | {} | {} | {:.2} | {:.2} | {} | {} |",
+                        a.arm, a.true_positives, a.false_positives, a.false_negatives, a.precision, a.recall, a.critical_bypass_hits, a.total_audits_dispatched
+                    );
+                }
+                Ok(())
+            }
+        }
     };
 
     match res {
