@@ -1,0 +1,153 @@
+{
+  "per_family": 6,
+  "peak_rss_mb": 1738.0,
+  "held_out": {
+    "arm_scores": {
+      "arm_1": {
+        "correct": 16,
+        "total": 48,
+        "false_supported": 32
+      },
+      "arm_2": {
+        "correct": 16,
+        "total": 48,
+        "false_supported": 32
+      },
+      "arm_3": {
+        "correct": 31,
+        "total": 48,
+        "false_supported": 13
+      },
+      "arm_4": {
+        "correct": 46,
+        "total": 48,
+        "false_supported": 0
+      }
+    },
+    "blinded_arm1_vs_arm4": {
+      "arm_a_pass": 16,
+      "arm_b_false_supported": 0,
+      "arm_b_pass": 46,
+      "b_improvements": 30,
+      "by_family": {
+        "ext-auth-rbac": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ext-concurrency-idempotency": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ext-path-security": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ext-provider-fallback": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ext-sql-migrations": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 5,
+          "total": 6
+        },
+        "kiki-desktop-ipc": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 5,
+          "total": 6
+        },
+        "kiki-flashcard-grounding": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "kiki-qualifier-retention": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        }
+      },
+      "c_regressions": 0,
+      "gates": {
+        "pilot_pass": true,
+        "smoke_pass": true,
+        "v1_release_pass": true
+      },
+      "graded_cases": 48,
+      "mcnemar_p_two_sided": 1.862645149230957e-09,
+      "session_id": "evalsess-1d7966d6d387",
+      "total_cases": 48
+    }
+  },
+  "retention": {
+    "arm_scores": {
+      "arm_1": {
+        "correct": 10,
+        "total": 30,
+        "false_supported": 20
+      },
+      "arm_2": {
+        "correct": 10,
+        "total": 30,
+        "false_supported": 20
+      },
+      "arm_3": {
+        "correct": 19,
+        "total": 30,
+        "false_supported": 4
+      },
+      "arm_4": {
+        "correct": 28,
+        "total": 30,
+        "false_supported": 0
+      }
+    },
+    "blinded_arm1_vs_arm4": {
+      "arm_a_pass": 10,
+      "arm_b_false_supported": 0,
+      "arm_b_pass": 28,
+      "b_improvements": 18,
+      "by_family": {
+        "ret-code-error-handling": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 4,
+          "total": 6
+        },
+        "ret-code-serialization": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-code-validation": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-exclusivity-and-tags": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-unit-preservation": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        }
+      },
+      "c_regressions": 0,
+      "gates": {
+        "pilot_pass": true,
+        "smoke_pass": true,
+        "v1_release_pass": false
+      },
+      "graded_cases": 30,
+      "mcnemar_p_two_sided": 7.62939453125e-06,
+      "session_id": "evalsess-ea6122a1f3bd",
+      "total_cases": 30
+    }
+  }
+}
