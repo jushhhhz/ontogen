@@ -5,7 +5,8 @@ All notable changes to the **Ontogen** monorepo (`ontogen-core`, `ontogen-infere
 ## [Unreleased]
 
 ### Added
-- `ontogen-advisor`: Implemented `ADV-4` Ontogen verification receipt integration (`verify`) and qualified candidate recipe proposals (`learn`) enforcing `ADR-003` user-only approval.
+- `ontogen-advisor`: Implemented `ADV-5` Vision Guard (`external_spec_roots`, `detect_spec_conflicts`, and time-bounded controlled exceptions protecting `ADR-003`).
+- `ontogen-advisor`: Implemented `ADV-4` Ontogen verification receipt integration (`verify`) and qualified candidate recipe proposals (`learn`) enforcing `ADR-003` user-only approval (`8833c08`).
 - `ontogen-advisor`: Implemented `ADV-3` automated `.advisor/journal.jsonl` & idempotent `CHANGELOG.md` reconciliation (`5edc169`) and `ADV-2` debounced AAE dispatcher, `history.jsonl`, and `hooks.json` `Stop` hook (`c8d7d96`).
 
 ### Changed

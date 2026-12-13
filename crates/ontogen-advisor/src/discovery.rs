@@ -36,6 +36,13 @@ const EXCLUDED_DIRS: &[&str] = &[
 ];
 
 pub fn discover_project(workspace_root: &Path) -> Result<ProjectDiscovery> {
+    discover_project_with_config(workspace_root, &[])
+}
+
+pub fn discover_project_with_config(
+    workspace_root: &Path,
+    external_spec_roots: &[PathBuf],
+) -> Result<ProjectDiscovery> {
     if !workspace_root.exists() {
         return Err(AdvisorError::MissingWorkspace(
             workspace_root.display().to_string(),
@@ -63,7 +70,29 @@ pub fn discover_project(workspace_root: &Path) -> Result<ProjectDiscovery> {
         &mut fp_hasher,
     )?;
 
+    for ext_root in external_spec_roots {
+        if ext_root.exists() && ext_root.is_dir() {
+            if let Ok(canon) = ext_root.canonicalize() {
+                let mut dummy_langs = BTreeSet::new();
+                let mut dummy_tests = false;
+                let mut dummy_count = 0usize;
+                let mut dummy_hasher = Sha256::new();
+                let _ = walk_dir(
+                    &canon,
+                    &canon,
+                    &mut dummy_langs,
+                    &mut spec_candidates,
+                    &mut excluded_sensitive_hits,
+                    &mut dummy_tests,
+                    &mut dummy_count,
+                    &mut dummy_hasher,
+                );
+            }
+        }
+    }
+
     spec_candidates.sort();
+    spec_candidates.dedup();
     excluded_sensitive_hits.sort();
 
     Ok(ProjectDiscovery {

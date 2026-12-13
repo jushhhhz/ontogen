@@ -18,6 +18,11 @@ pub fn render_markdown_report(bundle: &AssessmentBundle) -> String {
         bundle.pim.has_sdd,
         bundle.pim.has_roadmap
     ));
+    s.push_str(&format!(
+        "- **Spec Conflicts:** `{}` (Suppressed by exceptions: `{}`)\n",
+        bundle.spec_conflicts.len(),
+        bundle.suppressed_by_exceptions
+    ));
     s.push_str(&format!("- **Ontogen:** {}\n\n", bundle.ontogen.note));
 
     s.push_str(&format!("## Findings ({})\n\n", bundle.findings.len()));
