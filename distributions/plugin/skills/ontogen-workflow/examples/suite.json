@@ -1,0 +1,21 @@
+{
+  "description": "Sample 3-case verification suite for run-eval",
+  "rubric_version": "v1",
+  "cases": [
+    {
+      "id": "case-regression-check",
+      "criterion": "Target behavior passes the post-fix assertion.",
+      "python_check": "print('replace with real assertion')"
+    },
+    {
+      "id": "case-existing-tests",
+      "criterion": "Existing unit tests continue to pass.",
+      "python_check": "import unittest; res = unittest.defaultTestLoader.discover('tests'); assert res.countTestCases() >= 0"
+    },
+    {
+      "id": "case-docs-scope",
+      "criterion": "Repository README is present and readable.",
+      "python_check": "from pathlib import Path; assert Path('README.md').exists()"
+    }
+  ]
+}

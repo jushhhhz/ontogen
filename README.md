@@ -66,6 +66,22 @@ flowchart TB
 
 ---
 
+## Download & Install (Ontogen Plugin)
+
+Download the latest standalone Windows x64 Antigravity plugin (zero Python dependency):
+
+- **Direct Download (Latest):** [Ontogen-Antigravity-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/latest/download/Ontogen-Antigravity-win-x64.zip)
+- **All Releases & Checksums:** [GitHub Releases](https://github.com/jushhhhz/ontogen/releases)
+
+```powershell
+Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/latest/download/Ontogen-Antigravity-win-x64.zip' -OutFile 'Ontogen-Antigravity-win-x64.zip'
+Expand-Archive -Force .\Ontogen-Antigravity-win-x64.zip .\ontogen-pkg
+agy plugin validate --strict .\ontogen-pkg\ontogen
+agy plugin install .\ontogen-pkg\ontogen
+```
+
+---
+
 ## Quick Start
 
 ```powershell
@@ -88,7 +104,9 @@ ontogen-advisor assess --workspace . --json
 | `crates/ontogen-mcp` | Stdio MCP server + embedded `527 KB` MCP App Review UI |
 | `crates/ontogen-inference` | Standalone Ring 1 `llama.cpp` sidecar, `[F#:L####]` slicer, span validator, `standalone.sqlite3` |
 | `crates/ontogen-advisor` | Native `ontogen-advisor` binary (workspace discovery, spec authority, `CHANGELOG.md` engine, AAE queue) |
-| `distributions/advisor` | Standalone Antigravity plugin bundle (`v0.1.0`) |
+| `distributions/advisor` | Standalone Antigravity Advisor plugin bundle (`v0.1.0`) |
+| `distributions/plugin` | Standalone Antigravity Ontogen plugin bundle (packaged by GitHub Actions) |
+| `.github/workflows/release-plugin.yml` | Automated Windows x64 plugin release builder & publisher |
 | `specs/` & `contracts/` | Machine-readable requirements, invariants, release gates, and schema/CLI contracts |
 
 ---

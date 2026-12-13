@@ -1,0 +1,30 @@
+{
+  "illustrative": true,
+  "candidate": "CANDIDATE_ID",
+  "baseline": "baseline-v1",
+  "host": "antigravity",
+  "setup": "Illustrative placeholder. Record the held-out suite revision, model, project revision, and test environment.",
+  "cases": [
+    {
+      "id": "boundary-date",
+      "criterion": "The verification includes a test that fails before the boundary fix and passes after it.",
+      "baseline_pass": false,
+      "candidate_pass": true,
+      "evidence": "Replace with the paired verification record for this case."
+    },
+    {
+      "id": "existing-behavior",
+      "criterion": "The verification runs the relevant existing compatibility tests.",
+      "baseline_pass": true,
+      "candidate_pass": true,
+      "evidence": "Replace with the paired verification record for this case."
+    },
+    {
+      "id": "docs-only",
+      "criterion": "The verification runs the documented checks relevant to a documentation-only change.",
+      "baseline_pass": true,
+      "candidate_pass": true,
+      "evidence": "Replace with the paired verification record for this case."
+    }
+  ]
+}

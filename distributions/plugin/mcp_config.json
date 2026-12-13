@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ontogen-core": {
+      "command": "./bin/ontogen.exe",
+      "args": ["--mcp"]
+    }
+  }
+}

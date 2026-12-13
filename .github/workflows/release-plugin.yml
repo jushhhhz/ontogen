@@ -1,0 +1,71 @@
+name: Release Ontogen Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.4.1)'
+        required: false
+        default: 'v0.4.1'
+
+permissions:
+  contents: write
+
+jobs:
+  release-win-x64:
+    name: Build & Publish Windows x64 Plugin
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run workspace tests
+        run: cargo test --workspace --locked
+
+      - name: Build ontogen release binary
+        run: cargo build --release --locked -p ontogen-cli
+
+      - name: Stage plugin bundle & create release zips
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "${{ inputs.tag }}" }
+          $ver = $tag.TrimStart('v')
+          $stageRoot = Join-Path $env:RUNNER_TEMP 'stage'
+          $ontogenDir = Join-Path $stageRoot 'ontogen'
+          Remove-Item -Recurse -Force $stageRoot -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force (Join-Path $ontogenDir 'bin') | Out-Null
+          Copy-Item -Path 'distributions/plugin/*' -Destination $ontogenDir -Recurse -Force
+          Copy-Item -Path 'target/release/ontogen.exe' -Destination (Join-Path $ontogenDir 'bin/ontogen.exe') -Force
+
+          $manifestPath = Join-Path $ontogenDir 'plugin.json'
+          $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+          $manifest.version = $ver
+          $manifest | ConvertTo-Json -Depth 10 | Set-Content $manifestPath -Encoding UTF8
+
+          & (Join-Path $ontogenDir 'bin/ontogen.exe') --version
+
+          $outDir = 'release-assets'
+          New-Item -ItemType Directory -Force $outDir | Out-Null
+          $verZip = Join-Path $outDir "Ontogen-Antigravity-$ver-win-x64.zip"
+          $latestZip = Join-Path $outDir 'Ontogen-Antigravity-win-x64.zip'
+          Compress-Archive -Path $ontogenDir -DestinationPath $verZip -Force
+          Copy-Item -Path $verZip -Destination $latestZip -Force
+
+          $sums = @(
+            "$((Get-FileHash $verZip -Algorithm SHA256).Hash.ToLower())  Ontogen-Antigravity-$ver-win-x64.zip",
+            "$((Get-FileHash $latestZip -Algorithm SHA256).Hash.ToLower())  Ontogen-Antigravity-win-x64.zip"
+          )
+          $sums | Set-Content (Join-Path $outDir 'SHA256SUMS.txt') -Encoding UTF8
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          files: release-assets/*
+          generate_release_notes: true

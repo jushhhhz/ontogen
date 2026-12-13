@@ -1,0 +1,11 @@
+{
+  "ontogen-verify-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "bin\\ontogen.exe hook stop",
+        "timeout": 15
+      }
+    ]
+  }
+}

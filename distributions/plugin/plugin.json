@@ -1,0 +1,13 @@
+{
+  "name": "ontogen",
+  "displayName": "Ontogen",
+  "version": "0.4.1",
+  "description": "Evolve and enforce project-specific code verification recipes with paired evaluation evidence, explicit approval, and audited rollback.",
+  "logo": "assets/logo.png",
+  "author": "Joshua Ray P. Calago",
+  "suggestedPrompts": [
+    "Use Ontogen to verify my recent changes against the active project recipe",
+    "Run Ontogen doctor and show the active verification recipes in this repository",
+    "Record Ontogen workflow feedback and propose a concise improvement"
+  ]
+}
