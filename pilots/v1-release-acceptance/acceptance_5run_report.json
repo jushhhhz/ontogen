@@ -1,0 +1,45 @@
+{
+  "zip_path": "C:\\Users\\Jush\\AppData\\Local\\Ontogen\\releases\\Ontogen-AI-1.0.0-win64.zip",
+  "zip_size_mb": 1064.23,
+  "sha256_files_verified": 39,
+  "doctor_version": "1.0.0",
+  "conformance_suite": "11/11 passed",
+  "consecutive_runs": [
+    {
+      "run": 1,
+      "verdict": "supported",
+      "valid_spans": true,
+      "peak_rss_mb": 1703.1,
+      "wall_ms": 24949
+    },
+    {
+      "run": 2,
+      "verdict": "supported",
+      "valid_spans": true,
+      "peak_rss_mb": 1703.2,
+      "wall_ms": 31123
+    },
+    {
+      "run": 3,
+      "verdict": "supported",
+      "valid_spans": true,
+      "peak_rss_mb": 1703.1,
+      "wall_ms": 25689
+    },
+    {
+      "run": 4,
+      "verdict": "supported",
+      "valid_spans": true,
+      "peak_rss_mb": 1702.1,
+      "wall_ms": 35270
+    },
+    {
+      "run": 5,
+      "verdict": "supported",
+      "valid_spans": true,
+      "peak_rss_mb": 1701.9,
+      "wall_ms": 28287
+    }
+  ],
+  "max_rss_mb": 1703.2
+}
