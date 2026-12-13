@@ -5,7 +5,9 @@ All notable changes to the **Ontogen** monorepo (`ontogen-core`, `ontogen-infere
 ## [Unreleased]
 
 ### Added
-- `ontogen-advisor`: Implemented `ADV-6` isolated Arm A–D deterministic evaluation harness (`eval`) and baseline fixtures.
+- `ontogen-advisor`: Implemented `ADV-7` GitHub Actions release workflow (`.github/workflows/release-advisor.yml`) with SHA-256 manifest.
+- `ontogen-advisor`: Implemented `ADV-6` isolated Arm A–D deterministic evaluation harness (`eval`) and baseline fixtures (`f50b10c`).
+- `release`: Added Antigravity plugin distribution (`distributions/plugin/`), GitHub Actions release workflow (`.github/workflows/release-plugin.yml`), and `scripts/publish-release.ps1` (`v0.4.1`, `f8e8935`).
 - `ontogen-advisor`: Implemented `ADV-5` Vision Guard (`external_spec_roots`, `detect_spec_conflicts`, and time-bounded controlled exceptions protecting `ADR-003`) (`ceab0ad`).
 - `ontogen-advisor`: Implemented `ADV-4` Ontogen verification receipt integration (`verify`) and qualified candidate recipe proposals (`learn`) enforcing `ADR-003` user-only approval (`8833c08`).
 - `ontogen-advisor`: Implemented `ADV-3` automated `.advisor/journal.jsonl` & idempotent `CHANGELOG.md` reconciliation (`5edc169`) and `ADV-2` debounced AAE dispatcher, `history.jsonl`, and `hooks.json` `Stop` hook (`c8d7d96`).
