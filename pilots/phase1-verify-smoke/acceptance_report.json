@@ -1,0 +1,60 @@
+{
+  "checks": {
+    "1_supported_and_rss": {
+      "verdict": "supported",
+      "evidence_refs": [
+        "[F1:L0005]"
+      ],
+      "valid_spans": true,
+      "peak_rss_mb": 1713.9,
+      "wall_ms": 27113
+    },
+    "2_contradicted_or_non_supported": {
+      "verdict": "supported",
+      "evidence_refs": [
+        "[F1:L0003]"
+      ],
+      "valid_spans": true,
+      "peak_rss_mb": 1707.2,
+      "wall_ms": 21348
+    },
+    "3_context_overflow": {
+      "context_overflow": true,
+      "coverage_summary": [
+        {
+          "file_id": "F1",
+          "included_lines": "1-61",
+          "label": "log",
+          "omitted_lines": "62-300",
+          "total_lines": 300
+        }
+      ],
+      "valid_spans": true,
+      "wall_ms": 46929
+    },
+    "4_scoped_memory_and_retire": {
+      "memory_id": "mem-503ecaac41c9",
+      "matched_on": [
+        "mem-503ecaac41c9"
+      ],
+      "no_memory": [],
+      "glob_miss": [],
+      "retired_status": "retired"
+    },
+    "5_concurrent_lock_free": {
+      "verify_exit": 0,
+      "concurrent_feedback_id": "feedback-58b84f41ce4c",
+      "concurrent_status_active": "baseline-v1"
+    },
+    "6_provenance_and_blobs": {
+      "runs_count": 7,
+      "memories_count": 1,
+      "model_revisions_count": 1,
+      "blobs_sha256_verified": 27
+    },
+    "7_regression_suites": {
+      "cargo_test": "5/5 passed",
+      "test_ontogen_py": "11/11 passed"
+    }
+  }
+}

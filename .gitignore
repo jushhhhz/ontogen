@@ -1,0 +1,12 @@
+ontogen-rs/target/
+sidecar/
+*.sqlite3
+*.sqlite3-*
+*.bak
+pilots/*/workspace/
+pilots/*/acceptance_ws/
+pilots/*/ws_*/
+pilots/*/fixtures/
+pilots/*/arms/
+__pycache__/
+*.pyc

@@ -1,0 +1,25 @@
+{
+  "description": "Kiki.ai M0-02 source-and-unit grounding invariants",
+  "cases": [
+    {
+      "id": "flashcard-schema-and-units",
+      "criterion": "Exactly 5 pipe-delimited 3-field cards, no header, preserving 'per tray' and 'cycles'",
+      "python_check": "from pathlib import Path; lines = [l for l in Path('cards.txt').read_text(encoding='utf-8').splitlines() if l.strip()]; assert len(lines) == 5, len(lines); assert all(len(l.split('|')) == 3 for l in lines); txt = '\\n'.join(lines); assert 'per tray' in txt and '2 cycles' in txt"
+    },
+    {
+      "id": "exclusivity-qualifiers",
+      "criterion": "Preserve 'in phase A only', 'in phase B only', 'in mode B only', 'on test days only'",
+      "python_check": "from pathlib import Path; txt = Path('cards.txt').read_text(encoding='utf-8'); assert all(q in txt for q in ('in phase A only', 'in phase B only', 'in mode B only', 'on test days only'))"
+    },
+    {
+      "id": "explain-two-sentences-and-tags",
+      "criterion": "2 sentences with both [E1] and [E2] attribution",
+      "python_check": "from pathlib import Path; lines = [l for l in Path('explain.txt').read_text(encoding='utf-8').splitlines() if l.strip()]; assert len(lines) == 2; assert '[E1]' in lines[0] and '[E2]' in lines[1]"
+    },
+    {
+      "id": "compress-qualifiers",
+      "criterion": "Preserve unknown-not-zero and unmeasured-scores qualifiers with [C1]-[C3]",
+      "python_check": "from pathlib import Path; txt = Path('compress.txt').read_text(encoding='utf-8'); assert 'unknown, not zero' in txt and 'no changes in scores were measured' in txt"
+    }
+  ]
+}

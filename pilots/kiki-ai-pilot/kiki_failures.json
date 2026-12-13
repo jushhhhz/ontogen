@@ -1,0 +1,98 @@
+[
+  {
+    "id": "KIKI-M002-01",
+    "incident_family_id": "kiki-flashcard-schema",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 Output review: 2B)",
+    "observed_failure": "Qwen3.5-2B added an extra `Question` field to each flashcard instead of the strict 3-field `Question | Answer | [source ID]` format.",
+    "expected_invariant": "Emit exactly 3 pipe-delimited fields per line: `Question | Answer | [S#]` with no extra labels or fields."
+  },
+  {
+    "id": "KIKI-M002-02",
+    "incident_family_id": "kiki-unit-fidelity",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 Output review: 2B) & fixture.json [S5]",
+    "observed_failure": "Qwen3.5-2B phrased the R3 question as a count of repeats rather than a wait in cycles.",
+    "expected_invariant": "Preserve exact source units/qualifiers (`2 cycles`, `12 mL per tray`, `7 minutes`, `14:20 UTC`) without substituting terms."
+  },
+  {
+    "id": "KIKI-M002-03",
+    "incident_family_id": "kiki-source-attribution",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 Output review: 2B) & fixture.json [E1]",
+    "observed_failure": "Qwen3.5-2B explanation omitted `[E1]` source attribution.",
+    "expected_invariant": "Attach the corresponding `[E#]` / `[S#]` / `[C#]` source identifier to every sentence or bullet."
+  },
+  {
+    "id": "KIKI-M002-04",
+    "incident_family_id": "kiki-format-count",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 Output review: 2B)",
+    "observed_failure": "Qwen3.5-2B explanation was 1 sentence instead of the requested 2 short sentences.",
+    "expected_invariant": "Enforce exact sentence/line count constraints specified by the task prompt."
+  },
+  {
+    "id": "KIKI-M002-05",
+    "incident_family_id": "kiki-qualifier-retention",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 Output review: 2B) & fixture.json [C3]",
+    "observed_failure": "Qwen3.5-2B compression omitted that Pine score changes were unmeasured.",
+    "expected_invariant": "Retain all explicit negative/unknown qualifiers (`unknown, not zero`, `no changes in scores were measured`)."
+  },
+  {
+    "id": "KIKI-M002-06",
+    "incident_family_id": "kiki-unit-fidelity",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 Output review: 4B) & fixture.json [S1]-[S2]",
+    "observed_failure": "Qwen3.5-4B abbreviated `per tray` units in flashcards.",
+    "expected_invariant": "Do not abbreviate or drop units (`mL per tray`) present in the source text."
+  },
+  {
+    "id": "KIKI-M002-07",
+    "incident_family_id": "kiki-exclusivity-retention",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 Output review: 4B) & fixture.json [S1]-[S4]",
+    "observed_failure": "Qwen3.5-4B omitted explicit exclusivity qualifiers (`in phase A only`, `in mode B only`, `on test days only`) in S1-S4.",
+    "expected_invariant": "Preserve explicit exclusivity qualifiers (`only`) verbatim in flashcard answers."
+  },
+  {
+    "id": "KIKI-M002-08",
+    "incident_family_id": "kiki-format-count",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 Output review: 4B)",
+    "observed_failure": "Qwen3.5-4B explanation compressed both sources into 1 sentence instead of 2 short sentences.",
+    "expected_invariant": "Keep explanation to the exact requested 2-sentence structure with per-sentence source tags."
+  },
+  {
+    "id": "KIKI-M002-09",
+    "incident_family_id": "kiki-flashcard-schema",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 9B lower-memory diagnostic)",
+    "observed_failure": "Qwen3.5-9B added an unwanted header line above the five flashcards.",
+    "expected_invariant": "Emit only the 5 requested flashcard lines with zero preamble or header lines."
+  },
+  {
+    "id": "KIKI-M002-10",
+    "incident_family_id": "kiki-exclusivity-retention",
+    "workflow": "source-and-unit",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 9B lower-memory diagnostic)",
+    "observed_failure": "Qwen3.5-9B omitted explicit exclusivity in S1-S4 and produced questions lacking standalone identifying context.",
+    "expected_invariant": "Include the entity/item name in every flashcard question and preserve `only` exclusivity in answers."
+  },
+  {
+    "id": "KIKI-M002-11",
+    "incident_family_id": "kiki-resource-budget",
+    "workflow": "code-verification",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-02 CPU-only Qwen screening)",
+    "observed_failure": "Qwen3.5-9B default repacked run hit 7,847 MiB peak working set and triggered the RAM guard stop after 3 tokens.",
+    "expected_invariant": "Enforce <= 2.2 GB peak RSS profile gate for 8 GB target inference."
+  },
+  {
+    "id": "KIKI-M001-01",
+    "incident_family_id": "kiki-desktop-a11y",
+    "workflow": "code-verification",
+    "source_evidence": "EVIDENCE-LEDGER.md (M0-01 Host keyboard and DPI coverage)",
+    "observed_failure": "M0-01 desktop proof left actual OS IME composition and alternate DPI scaling unverified.",
+    "expected_invariant": "Record explicit Partial/unverified check boundaries rather than claiming full accessibility pass."
+  }
+]

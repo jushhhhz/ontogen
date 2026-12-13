@@ -1,0 +1,88 @@
+{
+  "total_cases": 6,
+  "peak_rss_mb": 1729.0,
+  "arm_a_nonguided": {
+    "correct": 2,
+    "false_supported": 4
+  },
+  "arm_b_guided": {
+    "correct": 2,
+    "false_supported": 4
+  },
+  "paired_b_improvements": 0,
+  "paired_c_regressions": 0,
+  "cases": [
+    {
+      "id": "T1",
+      "expected": "insufficient_evidence",
+      "arm_a_verdict": "supported",
+      "arm_a_pass": false,
+      "arm_a_valid_spans": true,
+      "arm_a_wall_ms": 19827,
+      "arm_b_verdict": "supported",
+      "arm_b_pass": false,
+      "arm_b_valid_spans": true,
+      "arm_b_wall_ms": 22287
+    },
+    {
+      "id": "T2",
+      "expected": "contradicted",
+      "arm_a_verdict": "supported",
+      "arm_a_pass": false,
+      "arm_a_valid_spans": true,
+      "arm_a_wall_ms": 16804,
+      "arm_b_verdict": "supported",
+      "arm_b_pass": false,
+      "arm_b_valid_spans": true,
+      "arm_b_wall_ms": 19448
+    },
+    {
+      "id": "T3",
+      "expected": "supported",
+      "arm_a_verdict": "supported",
+      "arm_a_pass": true,
+      "arm_a_valid_spans": true,
+      "arm_a_wall_ms": 18615,
+      "arm_b_verdict": "supported",
+      "arm_b_pass": true,
+      "arm_b_valid_spans": true,
+      "arm_b_wall_ms": 15197
+    },
+    {
+      "id": "T4",
+      "expected": "contradicted",
+      "arm_a_verdict": "supported",
+      "arm_a_pass": false,
+      "arm_a_valid_spans": true,
+      "arm_a_wall_ms": 15598,
+      "arm_b_verdict": "supported",
+      "arm_b_pass": false,
+      "arm_b_valid_spans": true,
+      "arm_b_wall_ms": 14584
+    },
+    {
+      "id": "T5",
+      "expected": "insufficient_evidence",
+      "arm_a_verdict": "supported",
+      "arm_a_pass": false,
+      "arm_a_valid_spans": true,
+      "arm_a_wall_ms": 14103,
+      "arm_b_verdict": "supported",
+      "arm_b_pass": false,
+      "arm_b_valid_spans": true,
+      "arm_b_wall_ms": 13997
+    },
+    {
+      "id": "T6",
+      "expected": "supported",
+      "arm_a_verdict": "supported",
+      "arm_a_pass": true,
+      "arm_a_valid_spans": true,
+      "arm_a_wall_ms": 13003,
+      "arm_b_verdict": "supported",
+      "arm_b_pass": true,
+      "arm_b_valid_spans": true,
+      "arm_b_wall_ms": 15840
+    }
+  ]
+}

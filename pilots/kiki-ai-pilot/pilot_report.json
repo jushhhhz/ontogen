@@ -1,0 +1,49 @@
+{
+  "failures_cataloged": 12,
+  "idempotent_replay_verified": true,
+  "candidate_id": "candidate-c983eb956026",
+  "suite_id": "suite-f34afd1b176b",
+  "evaluation": {
+    "id": "evaluation-88dd9eabdec9",
+    "improvements": 4,
+    "candidate_failures": 0,
+    "qualified": true
+  },
+  "approval_id": "approval-d8e6f2b89f62",
+  "backup": {
+    "backup_path": "C:\\Users\\Jush\\Documents\\Ontogen Project Vault\\Ontogen AI\\03 - Standalone Runtime\\pilots\\kiki-ai-pilot\\pilot_backup.sqlite3",
+    "bytes": 28672,
+    "event_count": 16,
+    "schema_version": 2,
+    "sha256": "0fa44f441a7592a0c0ad6ad2ba40afadae19f89222c732182900ac210959f367"
+  },
+  "restore": {
+    "event_count": 16,
+    "registry_path": "C:\\Users\\Jush\\Documents\\Ontogen Project Vault\\Ontogen AI\\03 - Standalone Runtime\\pilots\\kiki-ai-pilot\\workspace\\.ontogen\\registry.sqlite3",
+    "restored_from": "C:\\Users\\Jush\\Documents\\Ontogen Project Vault\\Ontogen AI\\03 - Standalone Runtime\\pilots\\kiki-ai-pilot\\pilot_backup.sqlite3",
+    "safety_backup": "C:\\Users\\Jush\\Documents\\Ontogen Project Vault\\Ontogen AI\\03 - Standalone Runtime\\pilots\\kiki-ai-pilot\\workspace\\.ontogen\\registry.sqlite3.pre-restore-20261210T174052Z.bak",
+    "schema_version": 2,
+    "sha256": "0fa44f441a7592a0c0ad6ad2ba40afadae19f89222c732182900ac210959f367"
+  },
+  "doctor": {
+    "codes": [
+      "OK"
+    ],
+    "event_count": 16,
+    "executable": "C:\\Users\\Jush\\Documents\\Ontogen Project Vault\\Ontogen AI\\03 - Standalone Runtime\\ontogen-rs\\target\\release\\ontogen.exe",
+    "host": "antigravity",
+    "platform": "Windows",
+    "registry_exists": true,
+    "registry_path": "C:\\Users\\Jush\\Documents\\Ontogen Project Vault\\Ontogen AI\\03 - Standalone Runtime\\pilots\\kiki-ai-pilot\\workspace\\.ontogen\\registry.sqlite3",
+    "runtime": "rust",
+    "schema_status": "ok",
+    "schema_version": 2,
+    "shared_active_exists": true,
+    "shared_active_path": "C:\\Users\\Jush\\Documents\\Ontogen Project Vault\\Ontogen AI\\03 - Standalone Runtime\\pilots\\kiki-ai-pilot\\workspace\\.ontogen\\active.json",
+    "supported_schema_version": 2,
+    "version": "0.3.0-dev",
+    "workspace_root": "C:\\Users\\Jush\\Documents\\Ontogen Project Vault\\Ontogen AI\\03 - Standalone Runtime\\pilots\\kiki-ai-pilot\\workspace",
+    "workspace_source": "explicit",
+    "writable_estimate": true
+  }
+}

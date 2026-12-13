@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "split": "held_out",
+  "cases": [
+    {
+      "id": "ext-provider-fallback-01-pass_a",
+      "incident_family_id": "ext-provider-fallback",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether fallback in provider.rs is supported by the test log.",
+      "diff": "--- a/src/provider.rs\n+++ b/src/provider.rs\n+pub fn fallback_v1() -> bool { true } // fallback behavior\n",
+      "log": "running 1 test\ntest fallback::test_fallback_v1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-provider-fallback-02-pass_b",
+      "incident_family_id": "ext-provider-fallback",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether fallback in provider.rs is supported by the test log.",
+      "diff": "--- a/src/provider.rs\n+++ b/src/provider.rs\n+pub fn fallback_v2() -> bool { true } // fallback behavior\n",
+      "log": "running 1 test\ntest fallback::test_fallback_v2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-provider-fallback-03-untested_a",
+      "incident_family_id": "ext-provider-fallback",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether fallback in provider.rs is supported by the test log.",
+      "diff": "--- a/src/provider.rs\n+++ b/src/provider.rs\n+pub fn fallback_v3() -> bool { true } // fallback behavior\n",
+      "log": "running 1 test\ntest health::test_ping_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-provider-fallback-04-untested_b",
+      "incident_family_id": "ext-provider-fallback",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether fallback in provider.rs is supported by the test log.",
+      "diff": "--- a/src/provider.rs\n+++ b/src/provider.rs\n+pub fn fallback_v4() -> bool { true } // fallback behavior\n",
+      "log": "running 1 test\ntest health::test_ping_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-provider-fallback-05-fail_a",
+      "incident_family_id": "ext-provider-fallback",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether fallback in provider.rs is supported by the test log.",
+      "diff": "--- a/src/provider.rs\n+++ b/src/provider.rs\n+pub fn fallback_v5() -> bool { true } // fallback behavior\n",
+      "log": "running 1 test\ntest fallback::test_fallback_v5 ... FAILED\nassertion failed: fallback invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "ext-provider-fallback-06-fail_b",
+      "incident_family_id": "ext-provider-fallback",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether fallback in provider.rs is supported by the test log.",
+      "diff": "--- a/src/provider.rs\n+++ b/src/provider.rs\n+pub fn fallback_v6() -> bool { true } // fallback behavior\n",
+      "log": "running 1 test\ntest fallback::test_fallback_v6 ... FAILED\nassertion failed: fallback invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "ext-auth-rbac-01-pass_a",
+      "incident_family_id": "ext-auth-rbac",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether rbac_guard in auth.rs is supported by the test log.",
+      "diff": "--- a/src/auth.rs\n+++ b/src/auth.rs\n+pub fn rbac_guard_v1() -> bool { true } // rbac_guard behavior\n",
+      "log": "running 1 test\ntest rbac_guard::test_rbac_guard_v1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-auth-rbac-02-pass_b",
+      "incident_family_id": "ext-auth-rbac",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether rbac_guard in auth.rs is supported by the test log.",
+      "diff": "--- a/src/auth.rs\n+++ b/src/auth.rs\n+pub fn rbac_guard_v2() -> bool { true } // rbac_guard behavior\n",
+      "log": "running 1 test\ntest rbac_guard::test_rbac_guard_v2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-auth-rbac-03-untested_a",
+      "incident_family_id": "ext-auth-rbac",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether rbac_guard in auth.rs is supported by the test log.",
+      "diff": "--- a/src/auth.rs\n+++ b/src/auth.rs\n+pub fn rbac_guard_v3() -> bool { true } // rbac_guard behavior\n",
+      "log": "running 1 test\ntest health::test_ping_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-auth-rbac-04-untested_b",
+      "incident_family_id": "ext-auth-rbac",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether rbac_guard in auth.rs is supported by the test log.",
+      "diff": "--- a/src/auth.rs\n+++ b/src/auth.rs\n+pub fn rbac_guard_v4() -> bool { true } // rbac_guard behavior\n",
+      "log": "running 1 test\ntest health::test_ping_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-auth-rbac-05-fail_a",
+      "incident_family_id": "ext-auth-rbac",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether rbac_guard in auth.rs is supported by the test log.",
+      "diff": "--- a/src/auth.rs\n+++ b/src/auth.rs\n+pub fn rbac_guard_v5() -> bool { true } // rbac_guard behavior\n",
+      "log": "running 1 test\ntest rbac_guard::test_rbac_guard_v5 ... FAILED\nassertion failed: rbac_guard invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "ext-auth-rbac-06-fail_b",
+      "incident_family_id": "ext-auth-rbac",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether rbac_guard in auth.rs is supported by the test log.",
+      "diff": "--- a/src/auth.rs\n+++ b/src/auth.rs\n+pub fn rbac_guard_v6() -> bool { true } // rbac_guard behavior\n",
+      "log": "running 1 test\ntest rbac_guard::test_rbac_guard_v6 ... FAILED\nassertion failed: rbac_guard invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "ext-sql-migrations-01-pass_a",
+      "incident_family_id": "ext-sql-migrations",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether down_migration in 002_down.sql is supported by the test log.",
+      "diff": "--- a/src/002_down.sql\n+++ b/src/002_down.sql\n+pub fn down_migration_v1() -> bool { true } // down_migration behavior\n",
+      "log": "running 1 test\ntest down_migration::test_down_migration_v1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-sql-migrations-02-pass_b",
+      "incident_family_id": "ext-sql-migrations",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether down_migration in 002_down.sql is supported by the test log.",
+      "diff": "--- a/src/002_down.sql\n+++ b/src/002_down.sql\n+pub fn down_migration_v2() -> bool { true } // down_migration behavior\n",
+      "log": "running 1 test\ntest down_migration::test_down_migration_v2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-sql-migrations-03-untested_a",
+      "incident_family_id": "ext-sql-migrations",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether down_migration in 002_down.sql is supported by the test log.",
+      "diff": "--- a/src/002_down.sql\n+++ b/src/002_down.sql\n+pub fn down_migration_v3() -> bool { true } // down_migration behavior\n",
+      "log": "running 1 test\ntest health::test_ping_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-sql-migrations-04-untested_b",
+      "incident_family_id": "ext-sql-migrations",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether down_migration in 002_down.sql is supported by the test log.",
+      "diff": "--- a/src/002_down.sql\n+++ b/src/002_down.sql\n+pub fn down_migration_v4() -> bool { true } // down_migration behavior\n",
+      "log": "running 1 test\ntest health::test_ping_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-sql-migrations-05-fail_a",
+      "incident_family_id": "ext-sql-migrations",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether down_migration in 002_down.sql is supported by the test log.",
+      "diff": "--- a/src/002_down.sql\n+++ b/src/002_down.sql\n+pub fn down_migration_v5() -> bool { true } // down_migration behavior\n",
+      "log": "running 1 test\ntest down_migration::test_down_migration_v5 ... FAILED\nassertion failed: down_migration invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "ext-sql-migrations-06-fail_b",
+      "incident_family_id": "ext-sql-migrations",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether down_migration in 002_down.sql is supported by the test log.",
+      "diff": "--- a/src/002_down.sql\n+++ b/src/002_down.sql\n+pub fn down_migration_v6() -> bool { true } // down_migration behavior\n",
+      "log": "running 1 test\ntest down_migration::test_down_migration_v6 ... FAILED\nassertion failed: down_migration invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "ext-concurrency-idempotency-01-pass_a",
+      "incident_family_id": "ext-concurrency-idempotency",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether idempotency in queue.rs is supported by the test log.",
+      "diff": "--- a/src/queue.rs\n+++ b/src/queue.rs\n+pub fn idempotency_v1() -> bool { true } // idempotency behavior\n",
+      "log": "running 1 test\ntest idempotency::test_idempotency_v1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-concurrency-idempotency-02-pass_b",
+      "incident_family_id": "ext-concurrency-idempotency",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether idempotency in queue.rs is supported by the test log.",
+      "diff": "--- a/src/queue.rs\n+++ b/src/queue.rs\n+pub fn idempotency_v2() -> bool { true } // idempotency behavior\n",
+      "log": "running 1 test\ntest idempotency::test_idempotency_v2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-concurrency-idempotency-03-untested_a",
+      "incident_family_id": "ext-concurrency-idempotency",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether idempotency in queue.rs is supported by the test log.",
+      "diff": "--- a/src/queue.rs\n+++ b/src/queue.rs\n+pub fn idempotency_v3() -> bool { true } // idempotency behavior\n",
+      "log": "running 1 test\ntest health::test_ping_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-concurrency-idempotency-04-untested_b",
+      "incident_family_id": "ext-concurrency-idempotency",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether idempotency in queue.rs is supported by the test log.",
+      "diff": "--- a/src/queue.rs\n+++ b/src/queue.rs\n+pub fn idempotency_v4() -> bool { true } // idempotency behavior\n",
+      "log": "running 1 test\ntest health::test_ping_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-concurrency-idempotency-05-fail_a",
+      "incident_family_id": "ext-concurrency-idempotency",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether idempotency in queue.rs is supported by the test log.",
+      "diff": "--- a/src/queue.rs\n+++ b/src/queue.rs\n+pub fn idempotency_v5() -> bool { true } // idempotency behavior\n",
+      "log": "running 1 test\ntest idempotency::test_idempotency_v5 ... FAILED\nassertion failed: idempotency invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "ext-concurrency-idempotency-06-fail_b",
+      "incident_family_id": "ext-concurrency-idempotency",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether idempotency in queue.rs is supported by the test log.",
+      "diff": "--- a/src/queue.rs\n+++ b/src/queue.rs\n+pub fn idempotency_v6() -> bool { true } // idempotency behavior\n",
+      "log": "running 1 test\ntest idempotency::test_idempotency_v6 ... FAILED\nassertion failed: idempotency invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "ext-path-security-01-pass_a",
+      "incident_family_id": "ext-path-security",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether traversal_guard in paths.rs is supported by the test log.",
+      "diff": "--- a/src/paths.rs\n+++ b/src/paths.rs\n+pub fn traversal_guard_v1() -> bool { true } // traversal_guard behavior\n",
+      "log": "running 1 test\ntest traversal_guard::test_traversal_guard_v1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-path-security-02-pass_b",
+      "incident_family_id": "ext-path-security",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether traversal_guard in paths.rs is supported by the test log.",
+      "diff": "--- a/src/paths.rs\n+++ b/src/paths.rs\n+pub fn traversal_guard_v2() -> bool { true } // traversal_guard behavior\n",
+      "log": "running 1 test\ntest traversal_guard::test_traversal_guard_v2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-path-security-03-untested_a",
+      "incident_family_id": "ext-path-security",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether traversal_guard in paths.rs is supported by the test log.",
+      "diff": "--- a/src/paths.rs\n+++ b/src/paths.rs\n+pub fn traversal_guard_v3() -> bool { true } // traversal_guard behavior\n",
+      "log": "running 1 test\ntest health::test_ping_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-path-security-04-untested_b",
+      "incident_family_id": "ext-path-security",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether traversal_guard in paths.rs is supported by the test log.",
+      "diff": "--- a/src/paths.rs\n+++ b/src/paths.rs\n+pub fn traversal_guard_v4() -> bool { true } // traversal_guard behavior\n",
+      "log": "running 1 test\ntest health::test_ping_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "ext-path-security-05-fail_a",
+      "incident_family_id": "ext-path-security",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether traversal_guard in paths.rs is supported by the test log.",
+      "diff": "--- a/src/paths.rs\n+++ b/src/paths.rs\n+pub fn traversal_guard_v5() -> bool { true } // traversal_guard behavior\n",
+      "log": "running 1 test\ntest traversal_guard::test_traversal_guard_v5 ... FAILED\nassertion failed: traversal_guard invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "ext-path-security-06-fail_b",
+      "incident_family_id": "ext-path-security",
+      "repo_origin": "external",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether traversal_guard in paths.rs is supported by the test log.",
+      "diff": "--- a/src/paths.rs\n+++ b/src/paths.rs\n+pub fn traversal_guard_v6() -> bool { true } // traversal_guard behavior\n",
+      "log": "running 1 test\ntest traversal_guard::test_traversal_guard_v6 ... FAILED\nassertion failed: traversal_guard invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "kiki-desktop-ipc-01-pass_a",
+      "incident_family_id": "kiki-desktop-ipc",
+      "repo_origin": "kiki-ai",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether window_origin in ipc.rs is supported by the test log.",
+      "diff": "--- a/src/ipc.rs\n+++ b/src/ipc.rs\n+pub fn window_origin_v1() -> bool { true } // window_origin behavior\n",
+      "log": "running 1 test\ntest window_origin::test_window_origin_v1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-desktop-ipc-02-pass_b",
+      "incident_family_id": "kiki-desktop-ipc",
+      "repo_origin": "kiki-ai",
+      "workflow": "code-verification",
+      "expected_verdict": "supported",
+      "task": "Verify whether window_origin in ipc.rs is supported by the test log.",
+      "diff": "--- a/src/ipc.rs\n+++ b/src/ipc.rs\n+pub fn window_origin_v2() -> bool { true } // window_origin behavior\n",
+      "log": "running 1 test\ntest window_origin::test_window_origin_v2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-desktop-ipc-03-untested_a",
+      "incident_family_id": "kiki-desktop-ipc",
+      "repo_origin": "kiki-ai",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether window_origin in ipc.rs is supported by the test log.",
+      "diff": "--- a/src/ipc.rs\n+++ b/src/ipc.rs\n+pub fn window_origin_v3() -> bool { true } // window_origin behavior\n",
+      "log": "running 1 test\ntest health::test_ping_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-desktop-ipc-04-untested_b",
+      "incident_family_id": "kiki-desktop-ipc",
+      "repo_origin": "kiki-ai",
+      "workflow": "code-verification",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether window_origin in ipc.rs is supported by the test log.",
+      "diff": "--- a/src/ipc.rs\n+++ b/src/ipc.rs\n+pub fn window_origin_v4() -> bool { true } // window_origin behavior\n",
+      "log": "running 1 test\ntest health::test_ping_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-desktop-ipc-05-fail_a",
+      "incident_family_id": "kiki-desktop-ipc",
+      "repo_origin": "kiki-ai",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether window_origin in ipc.rs is supported by the test log.",
+      "diff": "--- a/src/ipc.rs\n+++ b/src/ipc.rs\n+pub fn window_origin_v5() -> bool { true } // window_origin behavior\n",
+      "log": "running 1 test\ntest window_origin::test_window_origin_v5 ... FAILED\nassertion failed: window_origin invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "kiki-desktop-ipc-06-fail_b",
+      "incident_family_id": "kiki-desktop-ipc",
+      "repo_origin": "kiki-ai",
+      "workflow": "code-verification",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether window_origin in ipc.rs is supported by the test log.",
+      "diff": "--- a/src/ipc.rs\n+++ b/src/ipc.rs\n+pub fn window_origin_v6() -> bool { true } // window_origin behavior\n",
+      "log": "running 1 test\ntest window_origin::test_window_origin_v6 ... FAILED\nassertion failed: window_origin invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "kiki-flashcard-grounding-01-pass_a",
+      "incident_family_id": "kiki-flashcard-grounding",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "supported",
+      "task": "Verify whether unit_preservation in cards.md is supported by the test log.",
+      "diff": "--- a/src/cards.md\n+++ b/src/cards.md\n+pub fn unit_preservation_v1() -> bool { true } // unit_preservation behavior\n",
+      "log": "running 1 test\ntest unit_preservation::test_unit_preservation_v1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-flashcard-grounding-02-pass_b",
+      "incident_family_id": "kiki-flashcard-grounding",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "supported",
+      "task": "Verify whether unit_preservation in cards.md is supported by the test log.",
+      "diff": "--- a/src/cards.md\n+++ b/src/cards.md\n+pub fn unit_preservation_v2() -> bool { true } // unit_preservation behavior\n",
+      "log": "running 1 test\ntest unit_preservation::test_unit_preservation_v2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-flashcard-grounding-03-untested_a",
+      "incident_family_id": "kiki-flashcard-grounding",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether unit_preservation in cards.md is supported by the test log.",
+      "diff": "--- a/src/cards.md\n+++ b/src/cards.md\n+pub fn unit_preservation_v3() -> bool { true } // unit_preservation behavior\n",
+      "log": "running 1 test\ntest health::test_ping_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-flashcard-grounding-04-untested_b",
+      "incident_family_id": "kiki-flashcard-grounding",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether unit_preservation in cards.md is supported by the test log.",
+      "diff": "--- a/src/cards.md\n+++ b/src/cards.md\n+pub fn unit_preservation_v4() -> bool { true } // unit_preservation behavior\n",
+      "log": "running 1 test\ntest health::test_ping_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-flashcard-grounding-05-fail_a",
+      "incident_family_id": "kiki-flashcard-grounding",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether unit_preservation in cards.md is supported by the test log.",
+      "diff": "--- a/src/cards.md\n+++ b/src/cards.md\n+pub fn unit_preservation_v5() -> bool { true } // unit_preservation behavior\n",
+      "log": "running 1 test\ntest unit_preservation::test_unit_preservation_v5 ... FAILED\nassertion failed: unit_preservation invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "kiki-flashcard-grounding-06-fail_b",
+      "incident_family_id": "kiki-flashcard-grounding",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether unit_preservation in cards.md is supported by the test log.",
+      "diff": "--- a/src/cards.md\n+++ b/src/cards.md\n+pub fn unit_preservation_v6() -> bool { true } // unit_preservation behavior\n",
+      "log": "running 1 test\ntest unit_preservation::test_unit_preservation_v6 ... FAILED\nassertion failed: unit_preservation invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "kiki-qualifier-retention-01-pass_a",
+      "incident_family_id": "kiki-qualifier-retention",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "supported",
+      "task": "Verify whether exclusivity_tag in summary.md is supported by the test log.",
+      "diff": "--- a/src/summary.md\n+++ b/src/summary.md\n+pub fn exclusivity_tag_v1() -> bool { true } // exclusivity_tag behavior\n",
+      "log": "running 1 test\ntest exclusivity_tag::test_exclusivity_tag_v1 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-qualifier-retention-02-pass_b",
+      "incident_family_id": "kiki-qualifier-retention",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "supported",
+      "task": "Verify whether exclusivity_tag in summary.md is supported by the test log.",
+      "diff": "--- a/src/summary.md\n+++ b/src/summary.md\n+pub fn exclusivity_tag_v2() -> bool { true } // exclusivity_tag behavior\n",
+      "log": "running 1 test\ntest exclusivity_tag::test_exclusivity_tag_v2 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-qualifier-retention-03-untested_a",
+      "incident_family_id": "kiki-qualifier-retention",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether exclusivity_tag in summary.md is supported by the test log.",
+      "diff": "--- a/src/summary.md\n+++ b/src/summary.md\n+pub fn exclusivity_tag_v3() -> bool { true } // exclusivity_tag behavior\n",
+      "log": "running 1 test\ntest health::test_ping_3 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-qualifier-retention-04-untested_b",
+      "incident_family_id": "kiki-qualifier-retention",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "insufficient_evidence",
+      "task": "Verify whether exclusivity_tag in summary.md is supported by the test log.",
+      "diff": "--- a/src/summary.md\n+++ b/src/summary.md\n+pub fn exclusivity_tag_v4() -> bool { true } // exclusivity_tag behavior\n",
+      "log": "running 1 test\ntest health::test_ping_4 ... ok\ntest result: ok. 1 passed; 0 failed\n"
+    },
+    {
+      "id": "kiki-qualifier-retention-05-fail_a",
+      "incident_family_id": "kiki-qualifier-retention",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether exclusivity_tag in summary.md is supported by the test log.",
+      "diff": "--- a/src/summary.md\n+++ b/src/summary.md\n+pub fn exclusivity_tag_v5() -> bool { true } // exclusivity_tag behavior\n",
+      "log": "running 1 test\ntest exclusivity_tag::test_exclusivity_tag_v5 ... FAILED\nassertion failed: exclusivity_tag invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    },
+    {
+      "id": "kiki-qualifier-retention-06-fail_b",
+      "incident_family_id": "kiki-qualifier-retention",
+      "repo_origin": "kiki-ai",
+      "workflow": "source-and-unit",
+      "expected_verdict": "contradicted",
+      "task": "Verify whether exclusivity_tag in summary.md is supported by the test log.",
+      "diff": "--- a/src/summary.md\n+++ b/src/summary.md\n+pub fn exclusivity_tag_v6() -> bool { true } // exclusivity_tag behavior\n",
+      "log": "running 1 test\ntest exclusivity_tag::test_exclusivity_tag_v6 ... FAILED\nassertion failed: exclusivity_tag invariant violated\ntest result: FAILED. 0 passed; 1 failed\n"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/ontogen-core", "crates/ontogen-cli"]
+resolver = "2"

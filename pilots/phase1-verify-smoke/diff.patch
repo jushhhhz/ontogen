@@ -1,0 +1,12 @@
+--- a/src/provider.rs
++++ b/src/provider.rs
+@@ -10,6 +10,12 @@ pub fn fetch_completion(primary: &str, fallback: &str) -> Result<String, Error> {
+     match call_endpoint(primary) {
+         Ok(resp) => Ok(resp),
+         Err(err) => {
+-            Err(err)
++            log::warn!("primary failed ({err}), trying fallback");
++            call_endpoint(fallback)
+         }
+     }
+ }
