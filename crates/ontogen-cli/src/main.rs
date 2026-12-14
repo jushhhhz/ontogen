@@ -474,10 +474,10 @@ fn run(cli: Cli) -> Result<Value> {
             Some(VerifySubcommand::Local { task, diff, log, files, workflow, changed, model, llama_bin, server_url, ctx_size, max_tokens, no_memory }) => {
                 cmd_verify_local(
                     &workspace,
-                    &task,
                     &workflow,
-                    log.as_deref(),
+                    &task,
                     diff.as_deref(),
+                    log.as_deref(),
                     &files,
                     &changed,
                     model.as_deref(),
@@ -504,10 +504,10 @@ fn run(cli: Cli) -> Result<Value> {
                         let ch = changed.unwrap_or_default();
                         let local = cmd_verify_local(
                             &workspace,
-                            &task_str,
                             &workflow,
-                            log.as_deref(),
+                            &task_str,
                             diff.as_deref(),
+                            log.as_deref(),
                             &files,
                             &ch,
                             model.as_deref(),
