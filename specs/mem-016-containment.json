@@ -1,0 +1,140 @@
+{
+  "phase": "44H.6C",
+  "status": "proposed",
+  "implementation": "held",
+  "verification": "not_run",
+  "contract": "contracts/registry/mem-016-containment.md",
+  "requirements": [
+    "MEM-016",
+    "MEM-020"
+  ],
+  "baseline": "9212c84",
+  "cases": [
+    {
+      "id": "A1",
+      "outcome": "registry_only",
+      "reason": "isolated_registry",
+      "setup": "Use a separate empty workspace root without .ontogen and a pinned valid v2 backup.",
+      "expected": "Reopen in a fresh process. Compare schema, ordered events, count and digest. Verify all exclusions and no standalone store. Repeat must refuse."
+    },
+    {
+      "id": "A2",
+      "outcome": "refused",
+      "reason": "destination_exists",
+      "setup": "Use a populated registry with an identical candidate, then a different candidate. Also try an empty .ontogen directory and unknown contents.",
+      "expected": "Preserve every original entry. No safety backup, temp file or replacement even for identical bytes."
+    },
+    {
+      "id": "A3",
+      "outcome": "refused",
+      "reason": "destination_exists",
+      "setup": "MEM-016. Save T0 outside the workspace. Add T1 feedback and a dependent active memory. Request T0 in place.",
+      "expected": "Reopen and verify the same T1 origin, active memory, decision and selection. No new orphan."
+    },
+    {
+      "id": "A4",
+      "outcome": "refused",
+      "reason": "destination_exists",
+      "setup": "Leave only standalone.sqlite3 in .ontogen with an active memory and no registry.",
+      "expected": "Preserve the store and report refusal without synthesizing a registry or feedback."
+    },
+    {
+      "id": "A5",
+      "outcome": "refused",
+      "reason": "destination_exists",
+      "setup": "Retire every memory before requesting the older registry.",
+      "expected": "Preserve retirement fields, origin history and zero effective selections."
+    },
+    {
+      "id": "A6",
+      "outcome": "refused",
+      "reason": "destination_exists",
+      "setup": "Retain historical runs with memory references and no active selections.",
+      "expected": "Preserve run references and evidence bytes. No inference or artifact regeneration."
+    },
+    {
+      "id": "B1",
+      "outcome": "refused",
+      "reason": "unsupported_schema",
+      "setup": "Use separate candidates with future and legacy user_version values.",
+      "expected": "Refuse both without a schema initializer, migration, or destination creation."
+    },
+    {
+      "id": "B2",
+      "outcome": "refused",
+      "reason": "invalid_candidate",
+      "setup": "Try truncated bytes with their own digest, then valid bytes with a mismatched or missing expected digest.",
+      "expected": "Reject each input before publication. Do not reveal paths or supplied digests."
+    },
+    {
+      "id": "B3",
+      "outcome": "refused",
+      "reason": "invalid_candidate",
+      "setup": "Supply a valid SQLite v2 file without events, then one with missing required columns or invalid constraints.",
+      "expected": "Reject structural impostors even if SQLite integrity succeeds."
+    },
+    {
+      "id": "B4",
+      "outcome": "refused",
+      "reason": "uncertain_state",
+      "setup": "Supply committed WAL-only changes, a WAL header without sidecars, SHM alone and a rollback journal beside separate candidates.",
+      "expected": "Never checkpoint, discard sidecars or read an incomplete main file as the backup. Destination-side equivalents must refuse as occupied."
+    },
+    {
+      "id": "B5",
+      "outcome": "refused",
+      "reason": "uncertain_state",
+      "setup": "Inject permission denial on destination lookup and repeat with a dangling link, redirected parent and unsupported reservation primitive.",
+      "expected": "No follow-through to an alias. Never interpret inspection failure as absence."
+    },
+    {
+      "id": "B6",
+      "outcome": "refused",
+      "reason": "destination_exists",
+      "setup": "Repeat A3 with --no-safety-backup, with and without a correct digest. Repeat A1 with the flag and correct digest.",
+      "expected": "Protected cases still refuse before any backup. Fresh positive control still lists registry_only exclusions."
+    },
+    {
+      "id": "C1",
+      "outcome": "refused",
+      "reason": "destination_raced",
+      "setup": "Pause after observing absence. Initialize .ontogen via another CLI process before reservation.",
+      "expected": "Preserve initializer state and permit no second owner. Compare against the writer-only control."
+    },
+    {
+      "id": "C2",
+      "outcome": "refused",
+      "reason": "candidate_changed",
+      "setup": "Pause between validation and staging. Substitute another valid image with equal schema and row count, then test an in-place content edit.",
+      "expected": "Detect changed identity or bytes before commit. Never attest the first digest for the second image."
+    },
+    {
+      "id": "C3",
+      "outcome": "refused",
+      "reason": "destination_raced",
+      "setup": "Pause immediately after the final observation. Have a writer create .ontogen and standalone state before publication.",
+      "expected": "Atomic create-if-absent must lose to the writer. Verify the complete writer image and zero restore effects."
+    },
+    {
+      "id": "C4",
+      "outcome": "contended",
+      "reason": "single_winner",
+      "setup": "Synchronize two processes with distinct valid pinned candidates at the same fresh target.",
+      "expected": "Exactly one registry_only success on a supported healthy filesystem. Loser refuses. Reopen one complete winner with its matching receipt."
+    },
+    {
+      "id": "C5",
+      "outcome": "interrupted",
+      "reason": "reconcile",
+      "setup": "Terminate a disposable child during private staging, immediately before commit and after commit before acknowledgment.",
+      "expected": "Before commit no target appears. After commit reopen one complete image. No invented success or automatic retry. Preserve ambiguous evidence for review."
+    },
+    {
+      "id": "C6",
+      "outcome": "parity",
+      "reason": "core_guard",
+      "setup": "Invoke restore_registry directly and via CLI on independent A1, A3, B4 and B6 fixtures.",
+      "expected": "Equivalent dispositions, refusal reasons and preserved bytes. No unchecked entry point or option bypass."
+    }
+  ]
+}
