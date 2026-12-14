@@ -174,7 +174,7 @@ fn maybe_recycle_sidecar(sc: &mut SidecarState) -> Result<()> {
 
 fn write_http(stream: &mut TcpStream, status: &str, content_type: &str, body: &[u8]) {
     let hdr = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: Content-Type, Authorization\r\nAccess-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\nConnection: close\r\n\r\n",
         body.len()
     );
     let _ = stream.write_all(hdr.as_bytes());
@@ -391,6 +391,79 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<UiAppState>>) {
     } else {
         serde_json::from_slice(&body_bytes).unwrap_or(Value::Null)
     };
+
+    if method == "OPTIONS" {
+        write_http(&mut stream, "204 No Content", "text/plain", b"");
+        return;
+    }
+
+    if method == "GET" && path == "/v1/models" {
+        let active = shared.lock().unwrap().sidecar.model_path.clone();
+        let data: Vec<Value> = discover_models(&active)
+            .into_iter()
+            .filter_map(|m| {
+                let p = m["path"].as_str()?;
+                let id = Path::new(p).file_name()?.to_str()?;
+                Some(json!({ "id": id, "object": "model", "owned_by": "ontogen-ai" }))
+            })
+            .collect();
+        write_json(&mut stream, "200 OK", &json!({ "object": "list", "data": data }));
+        return;
+    }
+
+    if method == "POST" && path == "/v1/chat/completions" {
+        let llama_port = {
+            let mut st = shared.lock().unwrap();
+            if let Err(e) = maybe_recycle_sidecar(&mut st.sidecar) {
+                write_json(&mut stream, "500 Internal Server Error", &json!({ "error": e.to_string() }));
+                return;
+            }
+            st.sidecar.port
+        };
+        let is_stream = body["stream"].as_bool().unwrap_or(false);
+        let Ok(mut llama) = TcpStream::connect(("127.0.0.1", llama_port)) else {
+            write_json(&mut stream, "502 Bad Gateway", &json!({ "error": "llama-server unreachable" }));
+            return;
+        };
+        let hdr = format!(
+            "POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1:{llama_port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body_bytes.len()
+        );
+        if llama.write_all(hdr.as_bytes()).is_err() || llama.write_all(&body_bytes).is_err() {
+            return;
+        }
+        let mut lreader = BufReader::new(llama);
+        let mut status_line = String::new();
+        let _ = lreader.read_line(&mut status_line);
+        let mut lline = String::new();
+        while lreader.read_line(&mut lline).unwrap_or(0) > 0 {
+            let end = lline == "\r\n" || lline == "\n";
+            lline.clear();
+            if end {
+                break;
+            }
+        }
+        if is_stream {
+            let _ = stream.write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n",
+            );
+            let _ = stream.flush();
+            while lreader.read_line(&mut lline).unwrap_or(0) > 0 {
+                let t = lline.trim();
+                if t.starts_with("data: ") {
+                    let _ = stream.write_all(format!("{t}\n\n").as_bytes());
+                    let _ = stream.flush();
+                }
+                lline.clear();
+            }
+        } else {
+            let mut resp_body = Vec::new();
+            let _ = lreader.read_to_end(&mut resp_body);
+            write_http(&mut stream, "200 OK", "application/json; charset=utf-8", &resp_body);
+        }
+        shared.lock().unwrap().sidecar.turns += 1;
+        return;
+    }
 
     if method == "GET" && path == "/" {
         let html = {
