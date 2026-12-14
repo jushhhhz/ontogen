@@ -826,3 +826,6 @@ fn acceptance_restore_surfaces() {
     assert_eq!(s["current"]["delivered"][0]["memory_id"], id);
     assert_eq!(s["strict"]["delivered"], serde_json::json!([]));
 }
+
+#[path = "memory_doctor/runtime_preflight.rs"]
+mod runtime_preflight;
