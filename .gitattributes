@@ -1,0 +1,2 @@
+# Compiled single-file MCP App bundle (embedded via include_str! for offline builds)
+crates/ontogen-mcp/ui/dist/review.html linguist-generated=true
