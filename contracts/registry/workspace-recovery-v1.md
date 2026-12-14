@@ -72,3 +72,18 @@ The history fixture binds a workspace and exact manifest digest to a numbered se
 | REJECTED | Fixture identity, layout, bytes, links or logical observation failed validation |
 
 This provides partial evidence for MEM-019, 020, 022 through 024 and 026. Inputs are controlled fixtures. External evidence is assumed trusted, contains private test data and has no real authentication or freshness guarantee. This is no general parser or lifecycle replay engine. No reconciliation writes, owner authorizations, process-crash guarantees or live publication are tested. Shared receipts omit raw content. Keep IDs local.
+
+## 44H.3C.1 independent history head
+
+Run cargo test --locked --offline -p ontogen-cli --test memory_doctor restore::freshness. The test-only freshness.rs module uses the 44H.3C staging and logical comparison in a fresh child process. Existing 44H.3C cases without this experiment report unverified freshness.
+
+The witness records accepted source projections before replay in a third temporary directory. Its head carries workspace, epoch, revision, tip digest and a short chain of revision entries. Each entry binds its predecessor, active memory ID and SHA-256 of the observed logical projection. In this one-lineage experiment every successor retires the previous active version. The reference is synthetic and assumed independent. File separation on one host cannot authenticate it or prevent rollback.
+
+The child locates the staged projection in the reference chain, then checks the history bound to the exact manifest. The history starts at the matched snapshot revision. Its numbered correction events must link retired and replacement IDs without gaps or cycles and agree with each witnessed state digest. Report package age separately from history freshness and recovery disposition.
+
+- MATCH means agreement with the supplied witness. An older package with a matching history still requires reconciliation. Only the final correction is reported as latest.
+- STALE means a valid prefix stops before the reference. DIVERGENT means a conflicting projection or correction at a witnessed revision.
+- AHEAD_UNVERIFIED means a linked suffix extends beyond the witness. Missing or inconsistent evidence yields UNVERIFIED. A foreign workspace is rejected and an epoch change requires LINEAGE_REVIEW.
+- Retain observed retirements and independently established exclusions. No verdict enables automatic delivery or publication.
+
+The complete-rollback control deliberately restores the original witness too. Agreement returns MATCH because no surviving evidence distinguishes that replay from the original state. Production freshness needs an independently protected reference. This experiment only covers the projected fields and one synthetic correction lineage. It does not establish trusted time, durable monotonic storage, authenticated history, or crash-safe publication.

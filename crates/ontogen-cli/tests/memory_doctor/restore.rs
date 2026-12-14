@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "freshness.rs"]
+mod freshness;
+
 const TASK: &[&str] = &[
     "--changed",
     "input",
@@ -161,6 +164,18 @@ fn inspect(root: &Path, evidence: &Path) -> Result<Value, &'static str> {
         "historical_delivery":observed["behavior"]["delivered"].as_array().unwrap().len(),
         "conflicts":observed["behavior"]["conflicts"].as_array().unwrap().len(),
         "override":observed["behavior"]["override"],"excluded":[],"later_corrections":[]});
+    report["freshness"] = json!("UNVERIFIED");
+    report["automatic_delivery"] = json!(false);
+    if let Some(reference) = std::env::var_os("ONTOGEN_TEST_44H3C1_HEAD") {
+        freshness::compare(
+            &mut report,
+            &observed,
+            &trust,
+            evidence,
+            Path::new(&reference),
+        );
+        return Ok(report);
+    }
     let versions = observed["versions"].as_array().unwrap();
     let later = trust["later_versions"].as_array().unwrap_or(versions);
     let known: Vec<_> = versions
@@ -347,11 +362,20 @@ impl Case {
     }
 
     fn run(&self) -> Value {
+        self.review(None)
+    }
+
+    fn review(&self, reference: Option<&Path>) -> Value {
         let e = self.evidence.path();
         fs::write(e.join("trust.json"), self.trust.to_string()).unwrap();
         let p = self.package.path();
         let before = (files(p), files(e));
-        let out = Command::new(std::env::current_exe().unwrap())
+        let mut child = Command::new(std::env::current_exe().unwrap());
+        child.env_remove("ONTOGEN_TEST_44H3C1_HEAD");
+        if let Some(head) = reference {
+            child.env("ONTOGEN_TEST_44H3C1_HEAD", head);
+        }
+        let out = child
             .current_dir(e)
             .env("ONTOGEN_TEST_44H3C_INPUT", p)
             .args(["--exact", ENTRY, "--nocapture"])
