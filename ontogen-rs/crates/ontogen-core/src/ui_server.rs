@@ -110,7 +110,7 @@ fn start_llama_server(llama_bin: &Path, model_path: &Path) -> Result<(u16, Child
             "--port",
             &port.to_string(),
             "--ctx-size",
-            "2048",
+            "4096",
             "--threads",
             "4",
             "--threads-batch",
@@ -242,18 +242,26 @@ fn handle_chat_sse(mut client: TcpStream, shared: Arc<Mutex<UiAppState>>, body: 
     }
 
     let history = get_chat_messages(&ws, &thread_id).unwrap_or_default();
-    let mut msgs = vec![json!({ "role": "system", "content": sys_prompt })];
-    let start = history.len().saturating_sub(8);
-    for h in &history[start..] {
-        msgs.push(json!({ "role": h["role"], "content": h["content"] }));
+    let mut selected_rev = Vec::new();
+    let mut char_budget = 9000usize.saturating_sub(sys_prompt.len());
+    for h in history.iter().rev() {
+        let c = h["content"].as_str().unwrap_or("");
+        if !selected_rev.is_empty() && c.len() > char_budget {
+            break;
+        }
+        char_budget = char_budget.saturating_sub(c.len());
+        selected_rev.push(json!({ "role": h["role"], "content": c }));
     }
+    selected_rev.reverse();
+    let mut msgs = vec![json!({ "role": "system", "content": sys_prompt })];
+    msgs.extend(selected_rev);
 
     let req_body = json!({
         "model": model_name,
         "messages": msgs,
         "stream": true,
         "stream_options": { "include_usage": true },
-        "max_tokens": 512,
+        "max_tokens": 768,
         "temperature": 0.2,
     })
     .to_string();
@@ -277,6 +285,9 @@ fn handle_chat_sse(mut client: TcpStream, shared: Arc<Mutex<UiAppState>>, body: 
     let _ = client.flush();
 
     let mut reader = BufReader::new(llama);
+    let mut status_line = String::new();
+    let _ = reader.read_line(&mut status_line);
+    let status_ok = status_line.starts_with("HTTP/1.1 200") || status_line.starts_with("HTTP/1.0 200");
     let mut line = String::new();
     while reader.read_line(&mut line).unwrap_or(0) > 0 {
         let is_end = line == "\r\n" || line == "\n";
@@ -284,6 +295,14 @@ fn handle_chat_sse(mut client: TcpStream, shared: Arc<Mutex<UiAppState>>, body: 
         if is_end {
             break;
         }
+    }
+    if !status_ok {
+        let mut err_body = String::new();
+        let _ = reader.read_to_string(&mut err_body);
+        let msg = format!("Sidecar error ({}): {}", status_line.trim(), err_body.trim());
+        let _ = client.write_all(format!("data: {}\n\ndata: [DONE]\n\n", json!({ "ontogen_error": msg })).as_bytes());
+        let _ = client.flush();
+        return;
     }
 
     let mut full_reply = String::new();
