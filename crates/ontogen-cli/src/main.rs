@@ -337,6 +337,8 @@ enum HookCommands {
 
 #[derive(Subcommand)]
 enum MemoryCommands {
+    /// Inspect stored memory origins without repairs, migrations or eligibility changes.
+    Doctor,
     List {
         #[arg(long)]
         workflow: Option<String>,
@@ -586,6 +588,7 @@ fn run(cli: Cli) -> Result<Value> {
             )
         }
         Commands::Memory { sub } => match sub {
+            MemoryCommands::Doctor => ontogen_inference::memory_doctor::inspect(&workspace),
             MemoryCommands::List { workflow, include_retired } => {
                 cmd_memory_list(&workspace, workflow.as_deref(), include_retired)
             }
