@@ -51,3 +51,9 @@ Supported specification forms include explicit Scope lines, mutually exclusive m
 The optional workspace marker .ontogen/no-probe suppresses execution of the explicit probe. A blocked or unavailable marker inspection yields inconclusive confidence. This leaves mechanical verify unchanged. Probe compares the ordered unittest identities across each mutation and rechecks Python input contents before granting scoped confidence. It does not guard against concurrent edits after the final check. Run only on trusted workspaces.
 
 Advisor workflow_guidance separates testing_gap from its actions. Source topic signals come from parsed identifiers and curated specification patterns. Incomplete scans suppress topic suggestions. Findings remain available for direct inspection. A project without Python detected during discovery skips the Python evidence subprocess. No persistent analysis cache is introduced.
+
+## Scoped memory conflicts and task overrides
+
+For explicit local verification, including hybrid with the local backend, different instructions from applicable active memories in the same incident family are treated as a potential conflict. The result lists the alternatives and their IDs in memory_conflicts. The suggested compromise is to continue checks that all alternatives permit and defer the disputed decision to the owner. Unresolved alternatives are withheld from the prompt. Different families are evaluated independently.
+
+Pass --memory-override MEMORY_ID to select one active and applicable memory for this task. This replaces competing guidance from its family for this invocation. Retired, unknown and out-of-scope IDs are rejected. The override is incompatible with --no-memory and requires --backend local in hybrid mode. The run receipt identifies the override and selected memory IDs. The run and prompt remain part of local telemetry. The override does not add, retire or edit a stored memory.

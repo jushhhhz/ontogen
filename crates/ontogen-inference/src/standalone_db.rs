@@ -387,8 +387,12 @@ pub fn select_active_memories(
     workflow: &str,
     changed_paths: &[String],
     max_chars: usize,
+    memory_override: Option<&str>,
 ) -> Result<(Vec<SelectedMemory>, Vec<Value>)> {
     let Some(db) = open_standalone_ro(workspace)? else {
+        if memory_override.is_some() {
+            return Err(OntogenError::new("Memory override must name an active, applicable memory."));
+        }
         return Ok((Vec::new(), Vec::new()));
     };
     let mut stmt = db.prepare(
@@ -397,8 +401,6 @@ pub fn select_active_memories(
     )?;
     let mut rows = stmt.query([workflow])?;
     let mut selected = Vec::new();
-    let mut total_chars = 0usize;
-    let mut by_scope: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
     while let Some(r) = rows.next()? {
         let id: String = r.get(0)?;
@@ -414,11 +416,6 @@ pub fn select_active_memories(
         if !matches {
             continue;
         }
-        if total_chars + instruction.len() > max_chars && !selected.is_empty() {
-            continue;
-        }
-        total_chars += instruction.len();
-        by_scope.entry(scope_json).or_default().push(id.clone());
         selected.push(SelectedMemory {
             id,
             instruction,
@@ -426,17 +423,63 @@ pub fn select_active_memories(
         });
     }
 
-    let conflicts: Vec<Value> = by_scope
-        .into_iter()
-        .filter(|(_, ids)| ids.len() > 1)
-        .map(|(scope, ids)| {
+    let override_family = match memory_override {
+        Some(id) => Some(
+            selected.iter().find(|memory| memory.id == id)
+                .ok_or_else(|| OntogenError::new("Memory override must name an active, applicable memory."))?
+                .incident_family_id.clone(),
+        ),
+        None => None,
+    };
+
+    // Detect potential conflicts before applying the context budget.
+    let mut families: BTreeMap<&str, Vec<&SelectedMemory>> = BTreeMap::new();
+    for memory in &selected {
+        families.entry(&memory.incident_family_id).or_default().push(memory);
+    }
+    let conflicts: Vec<Value> = families.iter()
+        .filter(|(_, memories)| memories.iter().any(|memory| memory.instruction != memories[0].instruction))
+        .map(|(family, memories)| {
+            let chosen = memory_override.filter(|id| memories.iter().any(|memory| memory.id == *id));
             json!({
-                "scope": scope,
-                "memory_ids": ids,
-                "note": "Multiple active memories share equal specificity; both included until resolved.",
+                "incident_family_id": family,
+                "memory_ids": memories.iter().map(|memory| &memory.id).collect::<Vec<_>>(),
+                "alternatives": memories.iter().map(|memory| json!({
+                    "id": memory.id,
+                    "instruction": memory.instruction,
+                })).collect::<Vec<_>>(),
+                "selected_for_task": chosen,
+                "suggested_compromise": "Continue checks that all alternatives permit. Defer the disputed decision and ask the owner to choose a memory for this task.",
             })
         })
         .collect();
+    let unresolved: std::collections::BTreeSet<String> = conflicts.iter()
+        .filter(|conflict| conflict["selected_for_task"].is_null())
+        .filter_map(|conflict| conflict["incident_family_id"].as_str().map(str::to_owned))
+        .collect();
 
-    Ok((selected, conflicts))
+    let mut context = Vec::new();
+    let mut total_chars = selected.iter()
+        .find(|memory| memory_override == Some(memory.id.as_str()))
+        .map_or(0, |memory| memory.instruction.len());
+    if total_chars > max_chars {
+        return Err(OntogenError::new("Memory override exceeds the context budget."));
+    }
+    for memory in selected {
+        if override_family.as_deref() == Some(memory.incident_family_id.as_str()) {
+            if memory_override == Some(memory.id.as_str()) {
+                context.push(memory);
+            }
+            continue;
+        }
+        if unresolved.contains(&memory.incident_family_id) {
+            continue;
+        }
+        if total_chars + memory.instruction.len() <= max_chars {
+            total_chars += memory.instruction.len();
+            context.push(memory);
+        }
+    }
+
+    Ok((context, conflicts))
 }

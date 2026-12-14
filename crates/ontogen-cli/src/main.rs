@@ -274,6 +274,9 @@ enum VerifySubcommand {
         max_tokens: usize,
         #[arg(long)]
         no_memory: bool,
+        /// Choose an active applicable memory for this run only.
+        #[arg(long, conflicts_with = "no_memory")]
+        memory_override: Option<String>,
     },
     /// Run combined mechanical + optional local LLM verification (mechanical failures never overridden)
     Hybrid {
@@ -305,6 +308,9 @@ enum VerifySubcommand {
         max_tokens: usize,
         #[arg(long)]
         no_memory: bool,
+        /// Choose an active applicable memory for this run only.
+        #[arg(long, conflicts_with = "no_memory")]
+        memory_override: Option<String>,
     },
 }
 
@@ -471,7 +477,7 @@ fn run(cli: Cli) -> Result<Value> {
             Some(VerifySubcommand::Behavioral { workflow, changed }) => {
                 cmd_verify_behavioral(&workspace, &workflow, changed.as_deref())
             }
-            Some(VerifySubcommand::Local { task, diff, log, files, workflow, changed, model, llama_bin, server_url, ctx_size, max_tokens, no_memory }) => {
+            Some(VerifySubcommand::Local { task, diff, log, files, workflow, changed, model, llama_bin, server_url, ctx_size, max_tokens, no_memory, memory_override }) => {
                 cmd_verify_local(
                     &workspace,
                     &workflow,
@@ -486,9 +492,13 @@ fn run(cli: Cli) -> Result<Value> {
                     ctx_size,
                     max_tokens,
                     no_memory,
+                    memory_override.as_deref(),
                 )
             }
-            Some(VerifySubcommand::Hybrid { backend, workflow, changed, record_receipt, task, diff, log, files, model, llama_bin, server_url, ctx_size, max_tokens, no_memory }) => {
+            Some(VerifySubcommand::Hybrid { backend, workflow, changed, record_receipt, task, diff, log, files, model, llama_bin, server_url, ctx_size, max_tokens, no_memory, memory_override }) => {
+                if memory_override.is_some() && backend.as_deref() != Some("local") {
+                    return Err(OntogenError::new("--memory-override requires --backend local in hybrid mode."));
+                }
                 let mech = cmd_verify_mechanical(&workspace, &workflow, changed.as_deref(), record_receipt)?;
                 let mech_ok = mech.get("all_mechanical_passed").and_then(|x| x.as_bool()).unwrap_or(false);
                 match backend.as_deref() {
@@ -516,6 +526,7 @@ fn run(cli: Cli) -> Result<Value> {
                             ctx_size,
                             max_tokens,
                             no_memory,
+                            memory_override.as_deref(),
                         )?;
                         let local_ok = local_supported(&local);
                         Ok(json!({

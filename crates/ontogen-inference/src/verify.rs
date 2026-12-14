@@ -29,6 +29,7 @@ pub fn cmd_verify(
     ctx_size: usize,
     max_tokens: usize,
     no_memory: bool,
+    memory_override: Option<&str>,
 ) -> Result<Value> {
     let t_total = Instant::now();
 
@@ -39,10 +40,13 @@ pub fn cmd_verify(
     let recipe_text = snap["recipe"].as_str().unwrap_or("").to_string();
 
     // 2. Selective memory recall
+    if no_memory && memory_override.is_some() {
+        return Err(ontogen_core::error::OntogenError::new("Memory override cannot be combined with no-memory."));
+    }
     let (memories, memory_conflicts) = if no_memory {
         (Vec::new(), Vec::new())
     } else {
-        select_active_memories(workspace, workflow, changed_paths, 1200)?
+        select_active_memories(workspace, workflow, changed_paths, 1200, memory_override)?
     };
     let memory_ids: Vec<String> = memories.iter().map(|m| m.id.clone()).collect();
 
@@ -101,6 +105,14 @@ pub fn cmd_verify(
             .join("\n")
     };
 
+    let unresolved_conflict = memory_conflicts.iter()
+        .any(|conflict| conflict["selected_for_task"].is_null());
+    let memory_policy = if unresolved_conflict {
+        "Some applicable memories disagree and were withheld. Continue checks that do not depend on the disputed guidance. Ask the owner before making the disputed decision."
+    } else {
+        "Use applicable scoped memories for the current task."
+    };
+
     let prompt = format!(
         "<|im_start|>system\n\
 You are Ontogen, an offline software verification assistant.\n\
@@ -110,7 +122,8 @@ Rules:\n\
 1. Emit ONLY a JSON object with keys: verdict, evidence_refs, explanation, next_check.\n\
 2. verdict must be \"supported\", \"insufficient_evidence\", or \"contradicted\".\n\
 3. Every entry in evidence_refs MUST be an exact [F#:L####] tag from the artifacts below.\n\
-4. Never emit \"supported\" without at least one valid [F#:L####] citation.\n\
+4. {memory_policy}\n\
+5. Never emit \"supported\" without at least one valid [F#:L####] citation.\n\
 <|im_end|>\n\
 <|im_start|>user\n\
 Task: {task_text}\n\n\
@@ -233,6 +246,7 @@ Fix it using only exact [F#:L####] tags present in the artifacts.<|im_end|>\n<|i
             "model_name": model_name,
             "model_sha256": model_sha256,
             "memory_ids": memory_ids,
+            "memory_override": memory_override,
             "snapshot_ms": snap["snapshot_ms"],
         },
         "result": result_json,
