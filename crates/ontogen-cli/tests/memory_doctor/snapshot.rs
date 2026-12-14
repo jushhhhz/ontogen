@@ -391,3 +391,6 @@ fn committed_wal_only_changes_survive_checkpoint_attempt() {
     }
     check(&src, Generation::B);
 }
+
+#[path = "restore.rs"]
+mod restore;

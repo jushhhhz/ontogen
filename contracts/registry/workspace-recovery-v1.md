@@ -54,3 +54,21 @@ The control copies the registry, advances the source and copies standalone. Both
 Capture checks the fixture's expected event boundary, row count, active ID, feedback links and externally pinned artifact digest. The independent oracle ignores the manifest and compares the staged stores against source identity pairs and two predefined outcomes. A has one active CSV memory and artifact A. B retains the retired CSV memory, adds active JSON guidance and includes artifact B. The WAL case commits fixture rows through SQLite while both connections stay open. Bare main files still show A counts. SQLite backup must recover B, even during an attempted truncating checkpoint.
 
 These checks cover a narrow MEM-021 scenario. The event count assumption holds only for these fixtures. The synthetic generation label and pinned blob do not establish production history or dependency discovery. No arbitrary file replacement, process death, sustained load, external CLI coordination or publication is certified. Keep 44H.3C isolated.
+
+## 44H.3C isolated inspection
+
+Run cargo test --locked --offline -p ontogen-cli --test memory_doctor snapshot::restore. The test module crates/ontogen-cli/tests/memory_doctor/restore.rs launches the test executable again for each review after discarding the source workspace. A separate temporary directory supplies a synthetic trust record and history. The child receives a package path, reads no producer object and chooses its own empty staging directory. Neither a restore command nor a publication path is exposed.
+
+The child verifies the separately supplied manifest digest, fixture identity, product, exact component layout, dependency edge, lengths, hashes, SQLite schemas, integrity and registry watermark. For a complete package it runs the read-only doctor and compares projected feedback, memory versions, scope, keyed decisions and ordered two-target behavior with a source observation. It never replays a previous task override. Historical delivery counts describe a simulation. They grant no permission to deliver.
+
+The history fixture binds a workspace and exact manifest digest to a numbered sequence of retirement events with optional correction IDs. Compare its final projection with independently retained later versions. Preserve known exclusions even if the history file disappears. The fixture generation label alone proves no lineage.
+
+| Disposition | Meaning within this experiment |
+| --- | --- |
+| VERIFIED_FOR_INSPECTION | Equivalent source projection and complete unchanged synthetic history |
+| REGISTRY_ONLY | Partial package staged without standalone memory |
+| RECONCILIATION_REQUIRED | Later retirement confirmed, with any correction listed separately |
+| HISTORY_UNVERIFIED | Missing, stale, divergent, misbound or incomplete history. Preserve known exclusions. |
+| REJECTED | Fixture identity, layout, bytes, links or logical observation failed validation |
+
+This provides partial evidence for MEM-019, 020, 022 through 024 and 026. Inputs are controlled fixtures. External evidence is assumed trusted, contains private test data and has no real authentication or freshness guarantee. This is no general parser or lifecycle replay engine. No reconciliation writes, owner authorizations, process-crash guarantees or live publication are tested. Shared receipts omit raw content. Keep IDs local.
