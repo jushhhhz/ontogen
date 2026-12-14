@@ -2,6 +2,9 @@
 
 Hi, I am Jush and I am a veterinary student who just happens to come across vibe coding, enjoy my slop :D
 
+> [!WARNING]
+> **Experimental Stage:** Ontogen (**Ontogen Plugin**, **Ontogen Advisor**, and **Ontogen AI**) is currently in an experimental stage. Interfaces, schemas, and behavior may change between releases, and some features (such as registry restore under [MEM-016](contracts/registry/mem-016-containment.md)) are intentionally restricted. Use under supervision and keep backups of important workspaces.
+
 Coding agents repeat the same mistakes across sessions. Piling more prose into prompt rules or retraining weights every time something breaks does not scale.
 
 **Ontogen is a procedural alternative.** Capture a real failure once, turn it into a scoped, verifiable check or procedure, and store it in a local append-only SQLite registry (`.ontogen/registry.sqlite3`) and shareable `.ontogen/active.json`—without retraining the underlying model.
