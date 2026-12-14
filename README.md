@@ -1,5 +1,7 @@
 # Ontogen
 
+Hi, I am Jush and I am a veterinary student who just happens to come across vibe coding, enjoy my slop :D
+
 Coding agents repeat the same mistakes across sessions. Piling more prose into prompt rules or retraining weights every time something breaks does not scale.
 
 **Ontogen is a procedural alternative.** Capture a real failure once, turn it into a scoped, verifiable check or procedure, and store it in a local append-only SQLite registry (`.ontogen/registry.sqlite3`) and shareable `.ontogen/active.json`—without retraining the underlying model.
