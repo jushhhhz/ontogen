@@ -22,7 +22,7 @@ use crate::{DEFAULT_WORKFLOW, VERSION};
 
 const EMBEDDED_HTML: &str = include_str!("ui_assets/index.html");
 const MAX_WARM_TURNS: usize = 25;
-const MAX_WARM_RSS_MB: f64 = 2048.0;
+const MAX_WARM_RSS_MB: f64 = 2800.0;
 
 pub struct SidecarState {
     pub llama_bin: PathBuf,
@@ -110,7 +110,7 @@ fn start_llama_server(llama_bin: &Path, model_path: &Path) -> Result<(u16, Child
             "--port",
             &port.to_string(),
             "--ctx-size",
-            "8192",
+            "16384",
             "--jinja",
             "--threads",
             "4",
