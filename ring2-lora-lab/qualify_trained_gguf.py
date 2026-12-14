@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
 LAB_DIR = Path(__file__).resolve().parent
 RUNTIME_DIR = LAB_DIR.parent
@@ -23,10 +24,32 @@ def run_ontogen(ws: Path, args: list[str]) -> dict:
     return json.loads(res.stdout)
 
 
-def run_split(cases: list[dict], model_path: Path, ws: Path, fixtures: Path, max_tokens: int) -> tuple[dict, float]:
+def stratified_slice(cases: list[dict], per_family: int) -> list[dict]:
+    by_f: dict[str, list[dict]] = {}
+    for c in cases:
+        by_f.setdefault(c["incident_family_id"], []).append(c)
+    selected: list[dict] = []
+    for f in sorted(by_f):
+        pos = [c for c in by_f[f] if c["expected_verdict"] == "supported"]
+        neg = [c for c in by_f[f] if c["expected_verdict"] != "supported"]
+        picked: list[dict] = []
+        pi, ni = 0, 0
+        while len(picked) < per_family and (pi < len(pos) or ni < len(neg)):
+            if pi < len(pos):
+                picked.append(pos[pi])
+                pi += 1
+            if len(picked) < per_family and ni < len(neg):
+                picked.append(neg[ni])
+                ni += 1
+        selected.extend(picked)
+    return selected
+
+
+def run_split(cases: list[dict], model_path: Path, ws: Path, fixtures: Path, max_tokens: int, label: str) -> tuple[dict, float]:
     out = {}
     peak_rss = 0.0
-    for c in cases:
+    total = len(cases)
+    for idx, c in enumerate(cases, start=1):
         dp = fixtures / f"{c['id']}.patch"
         lp = fixtures / f"{c['id']}.log"
         dp.write_text(c["diff"], encoding="utf-8")
@@ -38,40 +61,31 @@ def run_split(cases: list[dict], model_path: Path, ws: Path, fixtures: Path, max
         ])
         out[c["id"]] = r["result"]
         peak_rss = max(peak_rss, r.get("peak_rss_mb") or 0.0)
+        if idx % 6 == 0 or idx == total:
+            print(f"[{label}] {idx}/{total} (peak_rss={peak_rss:.1f} MB)", file=sys.stderr, flush=True)
     return out, peak_rss
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--trained-gguf", type=Path, required=True, help="Path to downloaded Colab Q4_K_M GGUF")
-    parser.add_argument("--per-family", type=int, default=6, help="6 = full 48/30 gate")
-    parser.add_argument("--max-tokens", type=int, default=160)
-    args = parser.parse_args()
+def evaluate_split(
+    split_name: str,
+    cases: list[dict],
+    trained_gguf: Path,
+    ws_base: Path,
+    ws_tr: Path,
+    ws_ev: Path,
+    fixtures: Path,
+    max_tokens: int,
+) -> dict:
+    split_fixtures = fixtures / split_name
+    split_fixtures.mkdir(parents=True, exist_ok=True)
 
-    assert args.trained_gguf.is_file(), f"Missing trained GGUF: {args.trained_gguf}"
-    ho_cases = json.loads(HELD_OUT_PATH.read_text(encoding="utf-8"))["cases"]
-    if args.per_family < 6:
-        by_f = {}
-        for c in ho_cases:
-            by_f.setdefault(c["incident_family_id"], []).append(c)
-        ho_cases = [x for f in sorted(by_f) for x in by_f[f][:args.per_family]]
+    base_out, rss_b = run_split(cases, FROZEN_MODEL, ws_base, split_fixtures, max_tokens, f"{split_name}:frozen")
+    tr_out, rss_t = run_split(cases, trained_gguf, ws_tr, split_fixtures, max_tokens, f"{split_name}:trained")
 
-    ws_base = LAB_DIR / "ws_frozen"
-    ws_tr = LAB_DIR / "ws_trained"
-    ws_ev = LAB_DIR / "ws_eval"
-    fixtures = LAB_DIR / "fixtures"
-    for d in (ws_base, ws_tr, ws_ev, fixtures):
-        if d.exists():
-            shutil.rmtree(d)
-        d.mkdir(parents=True)
-
-    base_out, rss_b = run_split(ho_cases, FROZEN_MODEL, ws_base, fixtures, args.max_tokens)
-    tr_out, rss_t = run_split(ho_cases, args.trained_gguf, ws_tr, fixtures, args.max_tokens)
-
-    suite_f = fixtures / "suite.json"
-    a_f = fixtures / "frozen.json"
-    b_f = fixtures / "trained.json"
-    suite_f.write_text(json.dumps({"cases": ho_cases}), encoding="utf-8")
+    suite_f = split_fixtures / "suite.json"
+    a_f = split_fixtures / "frozen.json"
+    b_f = split_fixtures / "trained.json"
+    suite_f.write_text(json.dumps({"cases": cases}), encoding="utf-8")
     a_f.write_text(json.dumps(base_out), encoding="utf-8")
     b_f.write_text(json.dumps(tr_out), encoding="utf-8")
 
@@ -87,13 +101,54 @@ def main() -> int:
             "left_false_supported": exp != "supported" and lv == "supported",
             "right_false_supported": exp != "supported" and rv == "supported",
         })
-    gf = fixtures / "grades.json"
+    gf = split_fixtures / "grades.json"
     gf.write_text(json.dumps(grades), encoding="utf-8")
     run_ontogen(ws_ev, ["eval", "grade", "--session", sid, "--grades-file", str(gf)])
     unblind = run_ontogen(ws_ev, ["eval", "unblind", "--session", sid])
+    return {"unblind": unblind, "frozen_rss_mb": rss_b, "trained_rss_mb": rss_t}
 
-    promoted = unblind["gates"]["v1_release_pass"] and rss_t <= 2200.0
-    report = {"trained_gguf": str(args.trained_gguf), "peak_rss_mb": rss_t, "frozen_rss_mb": rss_b, "promoted": promoted, "unblind": unblind}
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--trained-gguf", type=Path, required=True, help="Path to downloaded Colab Q4_K_M GGUF")
+    parser.add_argument("--per-family", type=int, default=6, help="6 = full 48/30 gate")
+    parser.add_argument("--max-tokens", type=int, default=200)
+    args = parser.parse_args()
+
+    assert args.trained_gguf.is_file(), f"Missing trained GGUF: {args.trained_gguf}"
+    ho_cases = json.loads(HELD_OUT_PATH.read_text(encoding="utf-8"))["cases"]
+    ret_cases = json.loads(RETENTION_PATH.read_text(encoding="utf-8"))["cases"]
+    if args.per_family < 6:
+        ho_cases = stratified_slice(ho_cases, args.per_family)
+        ret_cases = stratified_slice(ret_cases, args.per_family)
+
+    ws_base = LAB_DIR / "ws_frozen"
+    ws_tr = LAB_DIR / "ws_trained"
+    ws_ev = LAB_DIR / "ws_eval"
+    fixtures = LAB_DIR / "fixtures"
+    for d in (ws_base, ws_tr, ws_ev, fixtures):
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+
+    ho = evaluate_split("held_out", ho_cases, args.trained_gguf, ws_base, ws_tr, ws_ev, fixtures, args.max_tokens)
+    ret = evaluate_split("retention", ret_cases, args.trained_gguf, ws_base, ws_tr, ws_ev, fixtures, args.max_tokens)
+
+    max_trained_rss = max(ho["trained_rss_mb"], ret["trained_rss_mb"])
+    max_frozen_rss = max(ho["frozen_rss_mb"], ret["frozen_rss_mb"])
+    retention_pass = (ret["unblind"]["c_regressions"] == 0) and (ret["unblind"]["arm_b_false_supported"] == 0)
+    promoted_eligible = bool(ho["unblind"]["gates"]["v1_release_pass"] and retention_pass and max_trained_rss <= 2200.0)
+
+    report = {
+        "trained_gguf": str(args.trained_gguf),
+        "max_trained_rss_mb": max_trained_rss,
+        "max_frozen_rss_mb": max_frozen_rss,
+        "retention_pass": retention_pass,
+        "promoted_eligible": promoted_eligible,
+        "held_out": ho,
+        "retention": ret,
+    }
+    (LAB_DIR / "ring2_qualification_report_48_30.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (LAB_DIR / "ring2_qualification_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0

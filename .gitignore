@@ -10,3 +10,6 @@ pilots/*/fixtures/
 pilots/*/arms/
 __pycache__/
 *.pyc
+ring2-lora-lab/fixtures/
+ring2-lora-lab/fixtures_r1_r2/
+ring2-lora-lab/ws_*/

@@ -1,0 +1,116 @@
+{
+  "trained_gguf": "C:\\Users\\Jush\\AppData\\Local\\Ontogen\\sidecar\\models\\ring2-candidates\\ontogen-1.5b-ring2-q4_k_m.gguf",
+  "max_trained_rss_mb": 1716.7,
+  "max_frozen_rss_mb": 1718.3,
+  "retention_pass": true,
+  "promoted_eligible": false,
+  "held_out": {
+    "unblind": {
+      "arm_a_pass": 16,
+      "arm_b_false_supported": 10,
+      "arm_b_pass": 36,
+      "b_improvements": 20,
+      "by_family": {
+        "ext-auth-rbac": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 4,
+          "total": 6
+        },
+        "ext-concurrency-idempotency": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 5,
+          "total": 6
+        },
+        "ext-path-security": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 4,
+          "total": 6
+        },
+        "ext-provider-fallback": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 5,
+          "total": 6
+        },
+        "ext-sql-migrations": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 4,
+          "total": 6
+        },
+        "kiki-desktop-ipc": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 4,
+          "total": 6
+        },
+        "kiki-flashcard-grounding": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "kiki-qualifier-retention": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 4,
+          "total": 6
+        }
+      },
+      "c_regressions": 0,
+      "gates": {
+        "pilot_pass": true,
+        "smoke_pass": true,
+        "v1_release_pass": false
+      },
+      "graded_cases": 48,
+      "mcnemar_p_two_sided": 1.9073486328125e-06,
+      "session_id": "evalsess-aa614a407263",
+      "total_cases": 48
+    },
+    "frozen_rss_mb": 1718.3,
+    "trained_rss_mb": 1716.7
+  },
+  "retention": {
+    "unblind": {
+      "arm_a_pass": 10,
+      "arm_b_false_supported": 0,
+      "arm_b_pass": 30,
+      "b_improvements": 20,
+      "by_family": {
+        "ret-code-error-handling": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-code-serialization": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-code-validation": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-exclusivity-and-tags": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-unit-preservation": {
+          "arm_a_pass": 2,
+          "arm_b_pass": 6,
+          "total": 6
+        }
+      },
+      "c_regressions": 0,
+      "gates": {
+        "pilot_pass": true,
+        "smoke_pass": true,
+        "v1_release_pass": false
+      },
+      "graded_cases": 30,
+      "mcnemar_p_two_sided": 1.9073486328125e-06,
+      "session_id": "evalsess-a95e9e5716e9",
+      "total_cases": 30
+    },
+    "frozen_rss_mb": 1708.0,
+    "trained_rss_mb": 1706.0
+  }
+}

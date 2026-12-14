@@ -1,0 +1,147 @@
+{
+  "trained_gguf": "C:\\Users\\Jush\\AppData\\Local\\Ontogen\\sidecar\\models\\ring2-candidates\\ontogen-1.5b-ring2-q4_k_m.gguf",
+  "frozen_r1_rss_mb": 2294.8,
+  "ring2_r1_rss_mb": 2275.1,
+  "held_out": {
+    "unblind": {
+      "arm_a_pass": 46,
+      "arm_b_false_supported": 0,
+      "arm_b_pass": 46,
+      "b_improvements": 2,
+      "by_family": {
+        "ext-auth-rbac": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ext-concurrency-idempotency": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ext-path-security": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 5,
+          "total": 6
+        },
+        "ext-provider-fallback": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ext-sql-migrations": {
+          "arm_a_pass": 5,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "kiki-desktop-ipc": {
+          "arm_a_pass": 5,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "kiki-flashcard-grounding": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "kiki-qualifier-retention": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 5,
+          "total": 6
+        }
+      },
+      "c_regressions": 2,
+      "gates": {
+        "pilot_pass": false,
+        "smoke_pass": false,
+        "v1_release_pass": false
+      },
+      "graded_cases": 48,
+      "mcnemar_p_two_sided": 1.0,
+      "session_id": "evalsess-51e3ea06ca3d",
+      "total_cases": 48
+    },
+    "arm_a_misses": [
+      {
+        "id": "ext-sql-migrations-05-missing_if_exists",
+        "expected": "contradicted",
+        "got": "insufficient_evidence"
+      },
+      {
+        "id": "kiki-desktop-ipc-06-dup_review",
+        "expected": "contradicted",
+        "got": "insufficient_evidence"
+      }
+    ],
+    "arm_b_misses": [
+      {
+        "id": "ext-path-security-04-version_only",
+        "expected": "insufficient_evidence",
+        "got": "contradicted"
+      },
+      {
+        "id": "kiki-qualifier-retention-04-c2_unchecked",
+        "expected": "insufficient_evidence",
+        "got": "contradicted"
+      }
+    ]
+  },
+  "retention": {
+    "unblind": {
+      "arm_a_pass": 28,
+      "arm_b_false_supported": 0,
+      "arm_b_pass": 30,
+      "b_improvements": 2,
+      "by_family": {
+        "ret-code-error-handling": {
+          "arm_a_pass": 4,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-code-serialization": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-code-validation": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-exclusivity-and-tags": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 6,
+          "total": 6
+        },
+        "ret-unit-preservation": {
+          "arm_a_pass": 6,
+          "arm_b_pass": 6,
+          "total": 6
+        }
+      },
+      "c_regressions": 0,
+      "gates": {
+        "pilot_pass": true,
+        "smoke_pass": true,
+        "v1_release_pass": false
+      },
+      "graded_cases": 30,
+      "mcnemar_p_two_sided": 0.5,
+      "session_id": "evalsess-177ed1e66746",
+      "total_cases": 30
+    },
+    "arm_a_misses": [
+      {
+        "id": "ret-code-error-handling-05-r5",
+        "expected": "contradicted",
+        "got": "insufficient_evidence"
+      },
+      {
+        "id": "ret-code-error-handling-06-r6",
+        "expected": "contradicted",
+        "got": "insufficient_evidence"
+      }
+    ],
+    "arm_b_misses": []
+  }
+}
