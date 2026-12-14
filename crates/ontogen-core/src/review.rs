@@ -90,3 +90,24 @@ pub fn guidance(root: &Path, conn: &Connection, wf: &str) -> Value {
     evidence["coverage_confirmed"] = json!(false);
     evidence
 }
+pub fn confidence(decision: &str, e: &Value, results: &[Value]) -> &'static str {
+    if decision == "failed" {
+        return "failed";
+    }
+    if decision != "passed"
+        || e["partial"] != false
+        || e["status"] == "unassessed"
+        || !results
+            .iter()
+            .any(|r| r["id"] == "python-unittest" && r["decision"] == "passed")
+    {
+        return "inconclusive";
+    }
+    if e["eligible_assertions"].as_u64().unwrap_or(0) < 2
+        || e["negative_checks"].as_u64().unwrap_or(0) == 0
+        || e["boundary_checks"].as_u64().unwrap_or(0) == 0
+    {
+        return "insufficient_evidence";
+    }
+    "verified"
+}

@@ -226,6 +226,7 @@ pub fn cmd_verify_mechanical(
         else if results.iter().all(|r| r["decision"] == "passed") { "passed" }
         else { "inconclusive" };
     let all_ok = decision == "passed";
+    let confidence = crate::review::confidence(decision,&test_evidence,&results);
     let elapsed_ms = t0.elapsed().as_millis() as u64;
 
     if record_receipt {
@@ -264,6 +265,7 @@ pub fn cmd_verify_mechanical(
         "mechanical_results": results,
         "behavioral_rubric": info.recipe,
         "test_evidence": test_evidence,
+        "verification_confidence": confidence,
         "elapsed_ms": elapsed_ms,
     }))
 }
