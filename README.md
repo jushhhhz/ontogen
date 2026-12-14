@@ -1,6 +1,6 @@
 # Ontogen
 
-Hi, I am Jush and I am a veterinary student who just happens to come across vibe coding, enjoy my slop :D
+Hi, I am Jush and I am a veterinary student who just happens to come across agentic coding, enjoy my slop :D
 
 Coding agents repeat the same mistakes across sessions. Piling more prose into prompt rules or retraining weights every time something breaks does not scale.
 
