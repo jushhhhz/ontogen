@@ -9,3 +9,4 @@
 | [SQLite Schema v2](../contracts/registry/schema-v2.md) | Canonical registry schema & migration contract |
 | [Verification CLI](../contracts/verification/cli-contract.md) | `ontogen verify` subcommands & exit-code contract |
 | [Invariants](../specs/invariants.yaml) | Machine-readable project invariants |
+| [Memory integrity and recovery](../contracts/registry/memory-integrity.md) | Proposed 44H.1 contract and [acceptance matrix](../specs/memory-integrity.json) |

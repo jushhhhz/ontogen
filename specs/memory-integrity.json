@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "phase": "44H.1",
+  "status": "proposed",
+  "implementation": "pending",
+  "verification": "pending",
+  "contract": "contracts/registry/memory-integrity.md",
+  "requirements": [
+    "ONT-COMMON-001",
+    "ONT-DB-001",
+    "ONT-DB-002",
+    "ONT-SEC-001"
+  ],
+  "gates": {
+    "before_schema_migration": "44H.3",
+    "engine_replay": "44H.6",
+    "effective_orphans": 0,
+    "unauthorized_writes": 0,
+    "silent_mismatched_replays": 0
+  },
+  "cases": [
+    {
+      "id": "MEM-001",
+      "clause": "H01",
+      "phase": "44H.2",
+      "scenario": "Attach missing, wrong-kind, foreign-workspace or cross-workflow feedback",
+      "expected": "Reject each write without activation"
+    },
+    {
+      "id": "MEM-002",
+      "clause": "H01",
+      "phase": "44H.2",
+      "scenario": "Change origin digest or introduce cyclic lineage",
+      "expected": "Exclude affected versions and report invalid provenance"
+    },
+    {
+      "id": "MEM-003",
+      "clause": "H02",
+      "phase": "44H.2",
+      "scenario": "Submit feedback or a proposal without explicit owner intent",
+      "expected": "No durable activation or automatic owner approval"
+    },
+    {
+      "id": "MEM-004",
+      "clause": "H02",
+      "phase": "44H.2",
+      "scenario": "Deny, expire, cancel or edit a pending authorization",
+      "expected": "No commit or reusable grant for changed terms"
+    },
+    {
+      "id": "MEM-005",
+      "clause": "H02",
+      "phase": "44H.2",
+      "scenario": "Override one eligible target then cancel, finish or abandon the task",
+      "expected": "Other targets unchanged and next task has no override"
+    },
+    {
+      "id": "MEM-006",
+      "clause": "H03",
+      "phase": "44H.2",
+      "scenario": "Retry identical committed operation after later edits",
+      "expected": "Historical receipt returned, no new effect or restored eligibility"
+    },
+    {
+      "id": "MEM-007",
+      "clause": "H03",
+      "phase": "44H.2",
+      "scenario": "Change one field per retry including correction, workflow, scope, instruction, family, revision or decision",
+      "expected": "Reject mismatch, preserve original state and receipt"
+    },
+    {
+      "id": "MEM-008",
+      "clause": "H03",
+      "phase": "44H.2",
+      "scenario": "Replay reordered equivalent scopes and normalized separators",
+      "expected": "One identical operation after canonicalization"
+    },
+    {
+      "id": "MEM-009",
+      "clause": "H03",
+      "phase": "44H.2",
+      "scenario": "Race two new writes with the same expected revision",
+      "expected": "At most one commit and stale request rejected"
+    },
+    {
+      "id": "MEM-010",
+      "clause": "H03",
+      "phase": "44H.2",
+      "scenario": "Interrupt after commit before acknowledgment or retry a legacy operation of unknown identity",
+      "expected": "Reconcile by ID, never infer success for unverifiable identity"
+    },
+    {
+      "id": "MEM-011",
+      "clause": "H04",
+      "phase": "44H.4",
+      "scenario": "Replace active alpha CSV with JSON and restart",
+      "expected": "New version active, old superseded, beta unaffected"
+    },
+    {
+      "id": "MEM-012",
+      "clause": "H04",
+      "phase": "44H.5",
+      "scenario": "Retract the exact current replacement and probe a new alpha target",
+      "expected": "Eligible CSV predecessor restored once, no other scope changed"
+    },
+    {
+      "id": "MEM-013",
+      "clause": "H04",
+      "phase": "44H.5",
+      "scenario": "Retire a replacement or retract over a retired predecessor",
+      "expected": "No automatic resurrection or jump to an older ancestor"
+    },
+    {
+      "id": "MEM-014",
+      "clause": "H04",
+      "phase": "44H.5",
+      "scenario": "Retract a stale head or attempt an override on an orphan",
+      "expected": "Refuse request, no mutation"
+    },
+    {
+      "id": "MEM-015",
+      "clause": "H04",
+      "phase": "44H.5",
+      "scenario": "Introduce unrelated overlapping rules with different values",
+      "expected": "Withhold disputed choices only, keep independent decisions available"
+    },
+    {
+      "id": "MEM-016",
+      "clause": "H05",
+      "phase": "44H.3",
+      "scenario": "Save registry at T0, add feedback and memory at T1, attempt T0 registry-only restore in place",
+      "expected": "Refuse incompatible generation before changing live data, preserve T1"
+    },
+    {
+      "id": "MEM-017",
+      "clause": "H05",
+      "phase": "44H.2",
+      "scenario": "Open existing T0 registry with T1 memory whose origin is absent",
+      "expected": "Report orphan_origin, zero effective orphan delivery or override, preserve original bytes on read"
+    },
+    {
+      "id": "MEM-018",
+      "clause": "H05",
+      "phase": "44H.2",
+      "scenario": "Open legacy versions without proof of authorization",
+      "expected": "Report provenance_unverified, allow inspection only until reviewed"
+    },
+    {
+      "id": "MEM-019",
+      "clause": "H05",
+      "phase": "44H.3",
+      "scenario": "Recover an orphan from coherent backup or issue a new reviewed correction",
+      "expected": "Recheck all links, never fabricate missing feedback or silently relink"
+    },
+    {
+      "id": "MEM-020",
+      "clause": "H06",
+      "phase": "44H.3",
+      "scenario": "Restore registry-only backup into empty destination",
+      "expected": "Explicit registry_only result with standalone exclusions"
+    },
+    {
+      "id": "MEM-021",
+      "clause": "H06",
+      "phase": "44H.3",
+      "scenario": "Capture committed WAL changes and referenced blobs during concurrent writes",
+      "expected": "Consistent snapshot or rejected attempt, never mixed revisions"
+    },
+    {
+      "id": "MEM-022",
+      "clause": "H06",
+      "phase": "44H.3",
+      "scenario": "Restore complete package into clean disposable destination",
+      "expected": "Both stores and required artifacts verified, scoped decisions and evidence match source"
+    },
+    {
+      "id": "MEM-023",
+      "clause": "H07",
+      "phase": "44H.3",
+      "scenario": "Corrupt a component or manifest, remove a blob, mix generations or use unsupported schema",
+      "expected": "Reject before promotion, live state unchanged"
+    },
+    {
+      "id": "MEM-024",
+      "clause": "H07",
+      "phase": "44H.3",
+      "scenario": "Supply duplicate or escaping paths or wrong destination identity",
+      "expected": "Reject unsafe restore without publishing"
+    },
+    {
+      "id": "MEM-025",
+      "clause": "H07",
+      "phase": "44H.3",
+      "scenario": "Interrupt before, during and after publication with concurrent readers",
+      "expected": "Only verified old or new generation visible, otherwise delivery blocked"
+    },
+    {
+      "id": "MEM-026",
+      "clause": "H07",
+      "phase": "44H.3",
+      "scenario": "Restore older snapshot after a later retirement or with unverifiable subsequent history",
+      "expected": "No silent reactivation, require reconciliation or review"
+    },
+    {
+      "id": "MEM-027",
+      "clause": "H07",
+      "phase": "44H.3",
+      "scenario": "Repeat completed restore and inspect diagnostic receipt",
+      "expected": "No duplicate promotion or raw sensitive evidence in shared report"
+    }
+  ]
+}
