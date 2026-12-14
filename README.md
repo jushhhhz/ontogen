@@ -6,9 +6,10 @@
 
 **One local Rust core. Three focused tools that turn hard-won lessons into verifiable, reversible workflows—without retraining a model.**
 
+[![CI](https://github.com/jushhhhz/ontogen/actions/workflows/ci.yml/badge.svg)](https://github.com/jushhhhz/ontogen/actions/workflows/ci.yml)
 ![Rust 2024](https://img.shields.io/badge/Rust-2024-orange)
 ![SQLite v2](https://img.shields.io/badge/SQLite-Schema%20v2-blue)
-![Tests 44/44](https://img.shields.io/badge/Workspace%20Tests-44%2F44%20Passing-brightgreen)
+![Tests 45/45](https://img.shields.io/badge/Workspace%20Tests-45%2F45%20Passing-brightgreen)
 ![Platform Windows x64](https://img.shields.io/badge/Platform-Windows%20x64-0078D6)
 ![License MIT](https://img.shields.io/badge/License-MIT-lightgrey)
 
@@ -85,4 +86,4 @@ ontogen verify --workflow code-verification
 ontogen-advisor assess --workspace . --json
 ```
 
-Licensed under the [MIT License](Cargo.toml).
+Licensed under the [MIT License](LICENSE) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md).

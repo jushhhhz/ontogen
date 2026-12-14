@@ -1,12 +1,12 @@
 # Ontogen Monorepo — Agent Governance
 
-This repository is the unified source-code monorepo for **Ontogen** (`ontogen-core`, `ontogen-inference`, `ontogen-mcp`, `ontogen-cli`).
+This repository is the unified source-code monorepo for **Ontogen** (`ontogen-core`, `ontogen-inference`, `ontogen-mcp`, `ontogen-cli`, `ontogen-advisor`).
 
 ## Canonical Knowledge & Specifications
-- **Obsidian Vault (Product & Research):** `C:\Users\Jush\Documents\Ontogen Project Vault\00 - Ontogen Project Home.md`
-- **Governance Hub:** `C:\Users\Jush\Documents\Ontogen Project Vault\Governance\00 - Governance Hub.md`
+- **Documentation:** [docs/README.md](docs/README.md) ([architecture](docs/architecture.md), [ADRs](docs/adrs.md), [benchmarks](docs/benchmarks.md), [roadmap](docs/roadmap.md))
 - **Machine-Readable Specs:** `specs/requirements.yaml`, `specs/invariants.yaml`, `specs/release-gates.yaml`
 - **Contracts:** `contracts/registry/schema-v2.md`, `contracts/verification/cli-contract.md`
+- **Optional Local Knowledge Vault (`ADR-006`):** Maintainers may keep long-form research notes and session logs in a separate local vault, decoupled from this repository.
 
 ## Mandatory Pre-Change & Verification Checklist
 1. Identify affected requirement IDs (`ONT-*`) and ADRs (`ADR-001`–`ADR-011`).
