@@ -1,3 +1,4 @@
+mod meaning;
 pub mod audit;
 pub mod changelog;
 pub mod checkpoint;
@@ -23,7 +24,7 @@ use crate::checkpoint::{CheckpointRecord, write_checkpoint_bundle};
 use crate::discovery::{ProjectDiscovery, discover_project_with_config};
 use crate::findings::{EvidenceState, Finding, FindingStatus, Priority, evaluate_adv1_findings};
 use crate::governance::{
-    SpecConflict, apply_exceptions, detect_spec_conflicts, load_advisor_config, load_exceptions,
+    SpecConflict, apply_exceptions, load_advisor_config, load_exceptions,
 };
 use crate::ontogen_bridge::{OntogenStatusSummary, inspect_ontogen};
 use crate::pim::{ProjectIntentModel, build_pim};
@@ -89,7 +90,7 @@ pub fn assess_workspace(workspace_root: &Path, options: &AssessOptions) -> Resul
     let ontogen = inspect_ontogen(&discovery.root);
     let mut raw_findings = evaluate_adv1_findings(&discovery, &spec_index, &roadmap, &ontogen);
 
-    let spec_conflicts = detect_spec_conflicts(&spec_index);
+    let spec_conflicts = meaning::conflicts(&discovery.root,&spec_index);
     for c in &spec_conflicts {
         raw_findings.push(Finding {
             finding_id: c.conflict_id.clone(),

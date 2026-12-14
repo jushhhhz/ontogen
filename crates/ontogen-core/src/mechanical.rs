@@ -95,6 +95,7 @@ pub fn run_mechanical_check(ws: &Path, check: &Value) -> Value {
                 .collect();
             if expected_sha == sha {
                 let mut resolved = check.clone();
+                resolved.as_object_mut().unwrap().remove("kind");
                 resolved["command"] = cmd_arr;
                 resolved["timeout_secs"] = json!(60);
                 return run_mechanical_check(ws, &resolved);
@@ -116,8 +117,19 @@ pub fn run_mechanical_check(ws: &Path, check: &Value) -> Value {
         }
         let prog = arr[0].as_str().unwrap_or("");
         let timeout_s = check.get("timeout_secs").and_then(|x| x.as_u64()).unwrap_or(30);
-        let mut cmd = Command::new(prog);
-        for a in &arr[1..] {
+        // Keep the stored preset and its export hash compatible with older registries.
+        let (mut cmd, offset) = if cid == "python-unittest" && prog == "py"
+            && arr.get(1).and_then(Value::as_str) == Some("-3")
+        {
+            match crate::python::command() {
+                Ok(cmd) => (cmd, 2),
+                Err(e) => return json!({"id":cid, "description":desc, "passed":false,
+                    "decision":"failed", "detail":e.to_string(), "elapsed_ms":t0.elapsed().as_millis()}),
+            }
+        } else {
+            (Command::new(prog), 1)
+        };
+        for a in &arr[offset..] {
             if let Some(s) = a.as_str() {
                 cmd.arg(s);
             }
@@ -194,6 +206,7 @@ pub fn cmd_verify_mechanical(
         .map(|c| path_matches_any(c, &info.applies_to))
         .unwrap_or(true);
     let checks = active_checks_for_workflow(&conn, ws, wf, &info.active_id);
+    let test_evidence = crate::review::guidance(ws, &conn, wf);
     drop(conn);
 
     let t0 = Instant::now();
@@ -250,6 +263,7 @@ pub fn cmd_verify_mechanical(
         "decision": decision,
         "mechanical_results": results,
         "behavioral_rubric": info.recipe,
+        "test_evidence": test_evidence,
         "elapsed_ms": elapsed_ms,
     }))
 }
@@ -267,6 +281,7 @@ pub fn cmd_verify_behavioral(ws: &Path, workflow: &str, changed: Option<&[String
         "revision": info.revision_id,
         "applicable": applicable,
         "behavioral_rubric": info.recipe,
+        "test_evidence": crate::review::guidance(ws,&conn,wf),
     }))
 }
 
@@ -379,7 +394,7 @@ pub fn cmd_init(ws: &Path, preset: &str, export: bool) -> Result<Value> {
             "code-verification",
             "preset-python-persistence-v1",
             vec!["**/*.py"],
-            "1. Pre/post regression distinction: Write targeted tests that fail before the fix and pass after.\n2. Cold-restart & replay durability: Verify checkpoint/snapshot + journal replay across a fresh service instance.\n3. Legacy schema compatibility: Test loading pre-change JSON/SQLite fixtures without KeyError.\n4. Cross-checkpoint idempotency: Verify duplicate op_id retries remain no-ops after restart.\n5. Run `py -3 -m unittest discover -s tests -v`.",
+            "1. Pre/post regression distinction: Write targeted tests that fail before the fix and pass after.\n2. Cold-restart & replay durability: Verify checkpoint/snapshot + journal replay across a fresh service instance.\n3. Legacy schema compatibility: Test loading pre-change JSON/SQLite fixtures without KeyError.\n4. Cross-checkpoint idempotency: Verify duplicate op_id retries remain no-ops after restart.\n5. Run unittest discovery in tests with the available Python 3 interpreter.",
             vec![json!({"id": "python-unittest", "description": "Run Python unittest suite", "command": ["py", "-3", "-m", "unittest", "discover", "-s", "tests"], "timeout_secs": 30})],
         ),
         "appsec-cwe" => (

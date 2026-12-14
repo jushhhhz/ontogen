@@ -569,15 +569,9 @@ fn run_arm_case(arm_dir: &Path, case: &Value, timeout_s: u64) -> Result<(Option<
     let case_dir = if sub_dir.is_dir() { sub_dir } else { arm_dir.to_path_buf() };
 
     let mut cmd = if let Some(pc) = case.get("python_check").and_then(|x| x.as_str()) {
-        if cfg!(windows) {
-            let mut c = Command::new("py");
-            c.arg("-3").arg("-c").arg(pc);
-            c
-        } else {
-            let mut c = Command::new("python3");
-            c.arg("-c").arg(pc);
-            c
-        }
+        let mut c = crate::python::command()?;
+        c.arg("-c").arg(pc);
+        c
     } else if let Some(arr) = case.get("command").and_then(|x| x.as_array()) {
         let prog = arr
             .first()

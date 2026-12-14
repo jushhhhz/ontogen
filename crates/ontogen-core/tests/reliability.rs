@@ -152,3 +152,25 @@ fn active_json_roundtrip_preserves_checks_and_blocks_untrusted_commands() {
     assert_eq!(u_res["decision"], "inconclusive");
     assert_eq!(u_res["passed"], false);
 }
+
+#[test]
+fn python_preset_roundtrip_runs_once_and_never_retries_test_failure() {
+    let source = tempdir().unwrap();
+    let target = tempdir().unwrap();
+    cmd_init(source.path(), "python-persistence", true).unwrap();
+    let ws = target.path();
+    let file = source.path().join(".ontogen/active.json");
+    {
+        let conn = db::open_rw_registry(ws).unwrap();
+        ontogen_core::commands::cmd_import_active(&conn, ws, Some(&file), None).unwrap();
+    }
+    fs::create_dir(ws.join("tests")).unwrap();
+    let test = ws.join("tests/test_launch.py");
+    fs::write(&test, "import unittest\nclass T(unittest.TestCase):\n def test_success(self): pass\n").unwrap();
+    let good = cmd_verify_mechanical(ws, "code-verification", None, false).unwrap();
+    assert_eq!(good["decision"], "passed", "{good}");
+    fs::write(&test, "import unittest\nclass T(unittest.TestCase):\n def test_failure(self):\n  with open('runs','a') as f: f.write('x')\n  self.fail()\n").unwrap();
+    let bad = cmd_verify_mechanical(ws, "code-verification", None, false).unwrap();
+    assert_eq!(bad["decision"], "failed", "{bad}");
+    assert_eq!(fs::read_to_string(ws.join("runs")).unwrap(), "x");
+}

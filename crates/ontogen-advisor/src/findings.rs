@@ -77,7 +77,8 @@ pub fn evaluate_adv1_findings(
         out.push(make_finding(
             "specifications",
             "No formal specifications discovered",
-            "No PRD, TRD, SDD, ROADMAP, or specs/ files were found; intent alignment is limited.".to_string(),
+            "No PRD, TRD, SDD, ROADMAP, or specs/ files were found; intent alignment is limited."
+                .to_string(),
             Priority::P2,
             EvidenceState::SupportedObservation,
             vec![discovery.root.display().to_string()],
@@ -109,6 +110,26 @@ pub fn evaluate_adv1_findings(
         ));
     }
 
+    let evidence = ontogen_core::review::inspect(&discovery.root);
+    for (category, title) in [
+        ("layer", "Declared import boundary violated"),
+        ("cycle", "Python import cycle detected"),
+    ] {
+        if let Some(items) = evidence[category].as_array().filter(|v| !v.is_empty()) {
+            out.push(make_finding(
+                category,
+                title,
+                format!("Static Python imports: {}", evidence[category]),
+                Priority::P2,
+                EvidenceState::SuspectedRisk,
+                items
+                    .iter()
+                    .filter_map(|v| v[0].as_str().map(String::from))
+                    .collect(),
+                "Review dependency direction and separate shared contracts.",
+            ));
+        }
+    }
     out
 }
 
