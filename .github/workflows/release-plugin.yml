@@ -68,4 +68,5 @@ jobs:
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
           files: release-assets/*
+          prerelease: ${{ contains(github.ref_name, '-rc.') || contains(inputs.tag, '-rc.') }}
           generate_release_notes: true

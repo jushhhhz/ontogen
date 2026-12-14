@@ -1,4 +1,4 @@
-# Ontogen Advisor (`v0.1.3` — Early-Tester Preview)
+# Ontogen Advisor (`v0.2.0-rc.2` — Preview)
 
 Independent engineering critic, Auditor, Architect, and Mentor for Antigravity, paired with a native Rust structural assessment binary (`bin/ontogen-advisor.exe`).
 

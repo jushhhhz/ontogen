@@ -20,20 +20,24 @@ Pull requests and issues are welcome.
 
 ## Install
 
-### Ontogen Plugin (Windows x64 — `v0.4.2`)
+### Ontogen Plugin (Windows x64 — `v0.5.0-rc.2`)
+
+Direct download: [`Ontogen-Antigravity-0.5.0-rc.2-win-x64.zip`](https://github.com/jushhhhz/ontogen/releases/download/v0.5.0-rc.2/Ontogen-Antigravity-0.5.0-rc.2-win-x64.zip) *(previous stable: [`v0.4.2`](https://github.com/jushhhhz/ontogen/releases/download/v0.4.2/Ontogen-Antigravity-0.4.2-win-x64.zip) · [All Releases](https://github.com/jushhhhz/ontogen/releases))*
 
 ```powershell
-Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/download/v0.4.2/Ontogen-Antigravity-0.4.2-win-x64.zip' -OutFile 'Ontogen-Antigravity-0.4.2-win-x64.zip'
-Expand-Archive -Force .\Ontogen-Antigravity-0.4.2-win-x64.zip .\ontogen-pkg
+Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/download/v0.5.0-rc.2/Ontogen-Antigravity-0.5.0-rc.2-win-x64.zip' -OutFile 'Ontogen-Antigravity-0.5.0-rc.2-win-x64.zip'
+Expand-Archive -Force .\Ontogen-Antigravity-0.5.0-rc.2-win-x64.zip .\ontogen-pkg
 agy plugin validate --strict .\ontogen-pkg\ontogen
 agy plugin install .\ontogen-pkg\ontogen
 ```
 
-### Ontogen Advisor (Windows x64 Preview — `advisor-v0.1.3`)
+### Ontogen Advisor (Windows x64 Preview — `advisor-v0.2.0-rc.2`)
+
+Direct download: [`Ontogen-Advisor-0.2.0-rc.2-win-x64.zip`](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.2.0-rc.2/Ontogen-Advisor-0.2.0-rc.2-win-x64.zip) *(previous preview: [`advisor-v0.1.3`](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.3/Ontogen-Advisor-0.1.3-win-x64.zip) · [All Releases](https://github.com/jushhhhz/ontogen/releases))*
 
 ```powershell
-Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.3/Ontogen-Advisor-0.1.3-win-x64.zip' -OutFile 'Ontogen-Advisor-0.1.3-win-x64.zip'
-Expand-Archive -Force .\Ontogen-Advisor-0.1.3-win-x64.zip .\advisor-pkg
+Invoke-WebRequest -Uri 'https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.2.0-rc.2/Ontogen-Advisor-0.2.0-rc.2-win-x64.zip' -OutFile 'Ontogen-Advisor-0.2.0-rc.2-win-x64.zip'
+Expand-Archive -Force .\Ontogen-Advisor-0.2.0-rc.2-win-x64.zip .\advisor-pkg
 agy plugin validate --strict .\advisor-pkg\ontogen-advisor
 agy plugin install .\advisor-pkg\ontogen-advisor
 ```
