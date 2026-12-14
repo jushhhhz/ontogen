@@ -1,6 +1,6 @@
 # Ontogen
 
-Hi, I am Jush and I am a veterinary student who just happens to come across vibe coding, enjoy my slop :D
+Hi, I am Jush and I am a veterinary student who just happens to come across agentic coding, enjoy my slop :D
 
 > [!WARNING]
 > **Experimental Stage:** Ontogen (**Ontogen Plugin**, **Ontogen Advisor**, and **Ontogen AI**) is currently in an experimental stage. Interfaces, schemas, and behavior may change between releases, and some features (such as registry restore under [MEM-016](contracts/registry/mem-016-containment.md)) are intentionally restricted. Use under supervision and keep backups of important workspaces.
