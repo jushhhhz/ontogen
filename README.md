@@ -32,7 +32,7 @@
 | :--- | :--- | :---: | :--- |
 | **Ontogen Plugin** | In-IDE verification control plane & MCP App Review UI | **Live (`v0.4.2`)** | [Ontogen-Antigravity-0.4.2-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/v0.4.2/Ontogen-Antigravity-0.4.2-win-x64.zip) |
 | **Ontogen Advisor** | Independent 4-mode critic, Auditor, Architect & Mentor | **Preview (`v0.1.3`)** | [Ontogen-Advisor-0.1.3-win-x64.zip](https://github.com/jushhhhz/ontogen/releases/download/advisor-v0.1.3/Ontogen-Advisor-0.1.3-win-x64.zip) |
-| **Ontogen AI** | Offline local-first runtime (`llama.cpp` Ring 1) | **Deferred (`1.5B` advisory-only)** | `crates/ontogen-inference` |
+| **Ontogen AI** | Offline local-first runtime (`llama.cpp` Ring 1 + UI) | **Preview (`v1.2.0`)** | [Ontogen-AI-1.2.0-win64.zip (Google Drive)](https://drive.google.com/file/d/1glBiKGfM3p1ex8set7X0svjFA7MAHjU8/view) |
 
 ---
 
@@ -90,6 +90,11 @@ agy plugin install .\advisor-pkg\ontogen-advisor
 
 - **Platform Support:** Prebuilt release zips target **Windows x64** (zero Python dependency). On **macOS/Linux**, build from source with `cargo build --release --locked -p ontogen-advisor` or `cargo build --release --locked -p ontogen-cli`.
 - **Early-Tester Scope & Expectations:** The native `ontogen-advisor` binary provides deterministic structural checks (`coverage_mode: structural_only`), spec/PIM/roadmap indexing, `.advisor/journal.jsonl` + `CHANGELOG.md` reconciliation, AAE queue/hook scheduling, and Ontogen verification receipts. Deeper semantic criticism is provided by the host Antigravity agent via `/advisor`; live multi-repo LLM behavioral grading (`ADV-6`) is not yet completed.
+
+### Ontogen AI (Windows x64 Portable Preview — `v1.2.0`)
+- **Direct Download (`v1.2.0`, `1.06 GB`):** [Ontogen-AI-1.2.0-win64.zip (Google Drive)](https://drive.google.com/file/d/1glBiKGfM3p1ex8set7X0svjFA7MAHjU8/view)
+- **Source Branch:** [`standalone-ai`](https://github.com/jushhhhz/ontogen/tree/standalone-ai)
+- **Quickstart:** Unzip anywhere on Windows and double-click `Start-Ontogen-UI.cmd` (opens the offline local console at `http://127.0.0.1:8787` with `ontogen.exe`, `llama-server.exe`, and `Qwen2.5-Coder-1.5B-Instruct Q4_K_M` bundled — zero Python, Rust, or API keys required).
 
 ---
 
