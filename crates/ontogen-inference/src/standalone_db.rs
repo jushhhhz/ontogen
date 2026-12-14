@@ -421,13 +421,24 @@ pub struct SelectedMemory {
     pub incident_family_id: String,
     pub decision_key: Option<String>,
     pub decision_value: Option<String>,
+    pub target_path: Option<String>,
 }
 
 impl SelectedMemory {
-    fn group(&self) -> (bool, &str) {
+    fn group(&self) -> (bool, &str, Option<&str>) {
         match self.decision_key.as_deref() {
-            Some(key) => (true, key),
-            None => (false, &self.incident_family_id),
+            Some(key) => (true, key, self.target_path.as_deref()),
+            None => (false, &self.incident_family_id, None),
+        }
+    }
+
+    pub fn context_line(&self) -> String {
+        match (&self.decision_key, &self.decision_value, &self.target_path) {
+            (Some(key), Some(value), Some(target)) => {
+                let path = json!(target);
+                format!("- [{}] {key} for {path}: {value}", self.id)
+            }
+            _ => format!("- [{}] {}", self.id, self.instruction),
         }
     }
 
@@ -442,7 +453,15 @@ pub fn select_active_memories(
     changed_paths: &[String],
     max_chars: usize,
     memory_override: Option<&str>,
+    override_path: Option<&str>,
 ) -> Result<(Vec<SelectedMemory>, Vec<Value>)> {
+    if override_path.is_some() && memory_override.is_none() {
+        return Err(OntogenError::new("Override path requires a memory override."));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    let targets: Vec<String> = changed_paths.iter().map(|path| path.replace('\\', "/"))
+        .filter(|path| seen.insert(path.clone())).collect();
+    let override_path = override_path.map(|path| path.replace('\\', "/"));
     let Some(db) = open_standalone_ro(workspace)? else {
         if memory_override.is_some() {
             return Err(OntogenError::new("Memory override must name an active, applicable memory."));
@@ -467,50 +486,60 @@ pub fn select_active_memories(
         let family: String = r.get(2)?;
         let instruction: String = r.get(3)?;
         let globs: Vec<String> = serde_json::from_str(&scope_json)?;
-        let matches = if changed_paths.is_empty() {
-            true
-        } else {
-            path_matches_any(changed_paths, &globs)
-        };
-        if !matches {
-            continue;
-        }
-        selected.push(SelectedMemory {
+        let memory = SelectedMemory {
             id,
             instruction,
             incident_family_id: family,
             decision_key: r.get(4)?,
             decision_value: r.get(5)?,
-        });
+            target_path: None,
+        };
+        if memory.decision_key.is_some() {
+            for target in &targets {
+                if path_matches_any(std::slice::from_ref(target), &globs) {
+                    selected.push(SelectedMemory { target_path: Some(target.clone()), ..memory.clone() });
+                }
+            }
+        } else if changed_paths.is_empty() || path_matches_any(changed_paths, &globs) {
+            selected.push(memory);
+        }
     }
 
-    let override_group = match memory_override {
-        Some(id) => Some(
-            selected.iter().find(|memory| memory.id == id)
-                .ok_or_else(|| OntogenError::new("Memory override must name an active, applicable memory."))?
-                .group(),
-        ),
-        None => None,
+    let override_memory = if let Some(id) = memory_override {
+        let matching = selected.iter().filter(|memory| memory.id == id).collect::<Vec<_>>();
+        if matching.first().is_some_and(|memory| memory.decision_key.is_some())
+            && targets.len() > 1 && override_path.is_none()
+        {
+            return Err(OntogenError::new("A keyed memory override requires --memory-override-path for multiple targets."));
+        }
+        Some(matching.into_iter().find(|memory| match override_path.as_deref() {
+            Some(path) => memory.target_path.as_deref() == Some(path),
+            None => true,
+        }).ok_or_else(|| OntogenError::new("Memory override must name an active, applicable memory for the target."))?)
+    } else {
+        None
     };
+    let override_group = override_memory.map(SelectedMemory::group);
 
-    // Detect potential conflicts before applying the context budget.
-    let mut groups: BTreeMap<(bool, &str), Vec<&SelectedMemory>> = BTreeMap::new();
+    // Detect conflicts before applying the context budget, independently per target.
+    let mut groups = BTreeMap::<_, Vec<&SelectedMemory>>::new();
     for memory in &selected {
         groups.entry(memory.group()).or_default().push(memory);
     }
     let mut withheld = std::collections::BTreeSet::new();
     let mut conflicts = Vec::new();
-    for ((keyed, group), memories) in groups {
+    for ((keyed, group, target), memories) in groups {
         if !memories.iter().any(|memory| memory.comparison_value() != memories[0].comparison_value()) {
             continue;
         }
-        let chosen = memory_override.filter(|id| memories.iter().any(|memory| memory.id == *id));
+        let chosen = memory_override.filter(|_| override_group == Some((keyed, group, target)));
         if chosen.is_none() {
-            withheld.insert((keyed, group));
+            withheld.insert((keyed, group, target));
         }
         conflicts.push(json!({
             "incident_family_id": (!keyed).then_some(group),
             "decision_key": keyed.then_some(group),
+            "target_path": target,
             "memory_ids": memories.iter().map(|memory| &memory.id).collect::<Vec<_>>(),
             "alternatives": memories.iter().map(|memory| {
                 let mut alternative = json!({"id": memory.id, "instruction": memory.instruction});
@@ -525,9 +554,7 @@ pub fn select_active_memories(
     }
 
     let mut context = Vec::new();
-    let mut total_chars = selected.iter()
-        .find(|memory| memory_override == Some(memory.id.as_str()))
-        .map_or(0, |memory| memory.instruction.len());
+    let mut total_chars = override_memory.map_or(0, |memory| memory.context_line().len() + 1);
     if total_chars > max_chars {
         return Err(OntogenError::new("Memory override exceeds the context budget."));
     }
@@ -541,8 +568,9 @@ pub fn select_active_memories(
         if withheld.contains(&memory.group()) {
             continue;
         }
-        if total_chars + memory.instruction.len() <= max_chars {
-            total_chars += memory.instruction.len();
+        let chars = memory.context_line().len() + 1;
+        if total_chars + chars <= max_chars {
+            total_chars += chars;
             context.push(memory.clone());
         }
     }

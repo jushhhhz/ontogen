@@ -30,6 +30,7 @@ pub fn cmd_verify(
     max_tokens: usize,
     no_memory: bool,
     memory_override: Option<&str>,
+    override_path: Option<&str>,
 ) -> Result<Value> {
     let t_total = Instant::now();
 
@@ -40,15 +41,26 @@ pub fn cmd_verify(
     let recipe_text = snap["recipe"].as_str().unwrap_or("").to_string();
 
     // 2. Selective memory recall
-    if no_memory && memory_override.is_some() {
+    if no_memory && (memory_override.is_some() || override_path.is_some()) {
         return Err(ontogen_core::error::OntogenError::new("Memory override cannot be combined with no-memory."));
     }
     let (memories, memory_conflicts) = if no_memory {
         (Vec::new(), Vec::new())
     } else {
-        select_active_memories(workspace, workflow, changed_paths, 1200, memory_override)?
+        select_active_memories(workspace, workflow, changed_paths, 1200, memory_override, override_path)?
     };
-    let memory_ids: Vec<String> = memories.iter().map(|m| m.id.clone()).collect();
+    let mut seen = std::collections::BTreeSet::new();
+    let memory_ids: Vec<String> = memories.iter().filter_map(|memory| {
+        seen.insert(&memory.id).then(|| memory.id.clone())
+    }).collect();
+    let decision_targets: Vec<Value> = memories.iter().filter_map(|memory| {
+        memory.target_path.as_ref().map(|path| json!({
+            "memory_id": memory.id,
+            "decision_key": memory.decision_key,
+            "decision_value": memory.decision_value,
+            "target_path": path,
+        }))
+    }).collect();
 
     // 3. Read task & artifacts
     let task_text = if let Some(p) = task_arg.strip_prefix('@') {
@@ -100,10 +112,7 @@ pub fn cmd_verify(
     } else {
         memories
             .iter()
-            .map(|m| match (&m.decision_key, &m.decision_value) {
-                (Some(key), Some(value)) => format!("- [{}] {key}: {value}", m.id),
-                _ => format!("- [{}] {}", m.id, m.instruction),
-            })
+            .map(|memory| memory.context_line())
             .collect::<Vec<_>>()
             .join("\n")
     };
@@ -111,9 +120,9 @@ pub fn cmd_verify(
     let unresolved_conflict = memory_conflicts.iter()
         .any(|conflict| conflict["selected_for_task"].is_null());
     let memory_policy = if unresolved_conflict {
-        "Some applicable memories disagree and were withheld. Continue checks that do not depend on the disputed guidance. Ask the owner before making the disputed decision."
+        "Some applicable memories disagree and were withheld. Apply each path-specific decision only to its named target. Continue checks that do not depend on the disputed guidance. Ask the owner before making the disputed decision."
     } else {
-        "Use applicable scoped memories for the current task."
+        "Apply each path-specific decision only to its named target. Use other applicable memories for the current task."
     };
 
     let prompt = format!(
@@ -250,6 +259,8 @@ Fix it using only exact [F#:L####] tags present in the artifacts.<|im_end|>\n<|i
             "model_sha256": model_sha256,
             "memory_ids": memory_ids,
             "memory_override": memory_override,
+            "memory_override_path": override_path,
+            "decision_targets": decision_targets,
             "snapshot_ms": snap["snapshot_ms"],
         },
         "result": result_json,
