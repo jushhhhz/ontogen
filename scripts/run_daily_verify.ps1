@@ -25,9 +25,9 @@ if (-not (Test-Path $Workspace)) {
 
 $ts = Get-Date -Format "yyyyMMdd_HHmmss"
 $patchPath = Join-Path $env:TEMP "ontogen_daily_$ts.patch"
-$diffText = (git -C $Workspace diff 2>&1 | Out-String)
+$diffText = (git -C $Workspace diff | Out-String)
 if ([string]::IsNullOrWhiteSpace($diffText)) {
-    $diffText = (git -C $Workspace diff --cached 2>&1 | Out-String)
+    $diffText = (git -C $Workspace diff --cached | Out-String)
 }
 if ([string]::IsNullOrWhiteSpace($diffText)) {
     throw "No unstaged or staged git diff found in $Workspace."
