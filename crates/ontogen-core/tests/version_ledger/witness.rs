@@ -446,3 +446,6 @@ fn witnessed_exclusion_is_bound_to_the_retraction() {
     assert_eq!(forged["freshness"], "DIVERGENT");
     assert_eq!(forged["disposition"], "WITHHOLD");
 }
+
+#[path = "acceptance.rs"]
+mod acceptance;

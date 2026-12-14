@@ -786,3 +786,43 @@ fn gate_distinguishes_empty_from_missing_origin_evidence() {
 
 #[path = "memory_doctor/recovery.rs"]
 mod recovery;
+
+#[test]
+fn acceptance_origin_and_feedback() {
+    let local = TempDir::new().unwrap();
+    let foreign = TempDir::new().unwrap();
+    let root = local.path();
+    ok(root, &["feedback", "--summary", "local"]);
+    let other = ok(foreign.path(), &["feedback", "--summary", "foreign"]);
+    assert!(!root.join(".ontogen/standalone.sqlite3").exists());
+    reject(
+        root,
+        &[
+            "remember",
+            other["id"].as_str().unwrap(),
+            "--instruction",
+            "PRIVATE",
+        ],
+        "Unknown feedback",
+    );
+}
+
+#[test]
+fn acceptance_restore_surfaces() {
+    let tmp = TempDir::new().unwrap();
+    let empty = TempDir::new().unwrap();
+    let root = tmp.path();
+    let backup = root.join("before.sqlite3");
+    let path = backup.to_str().unwrap();
+    ok(root, &["feedback", "--summary", "before"]);
+    ok(root, &["backup", "--to", path]);
+    let receipt = ok(empty.path(), &["restore", "--from", path]);
+    // Characterize the current reporting gap until the restore contract changes.
+    assert!(!receipt.to_string().contains("registry_only"));
+    let id = seed(root, "PRIVATE", "*", Some("csv"));
+    ok(root, &["restore", "--from", path]);
+    assert_eq!(doctor(root, true)["origins"]["orphan_origin"], 1);
+    let s = shadow(root, &["--output-target", "alpha/file"]);
+    assert_eq!(s["current"]["delivered"][0]["memory_id"], id);
+    assert_eq!(s["strict"]["delivered"], serde_json::json!([]));
+}
