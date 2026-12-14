@@ -110,3 +110,14 @@ Delivered entries use memory ID and one-based target number in deduplicated inpu
 Compare impact.newly_delivered and no_longer_delivered as ID-target pairs. Conflict changes include membership and selected choice. A removed conflict may expose a decision that was previously withheld. Budget units match the production selector, UTF-8 bytes of each context line plus one, capped at 1200. budget_skipped lists entries eligible after conflict and override resolution but omitted by the cap. A removal can free capacity for a different memory.
 
 Check status per policy even on exit 0. invalid_override, override_over_budget and selection_unavailable are blocked simulations. There is no silent fallback. A null impact means the policy or baseline could not be compared, never a zero difference. A refused database inspection still exits 2. Selection parity is tested on disposable fixtures only. The comparison does not authorize applying any simulated result.
+
+### Diagnostic compatibility gate (44H.2E)
+
+With --compare-eligibility, comparison.gate contains compatibility and strict objects with status and sorted reasons. Its overall status takes the highest severity below. Exit codes and retrieval remain unchanged.
+
+- PASS means equivalent task behavior under that policy. An unrelated workflow can pass even with inventory exclusions. Inspect inventory separately. Legacy origin matches never prove authorization.
+- REVIEW_REQUIRED records any changed delivery (including expected exclusions), order, conflict group, budget usage or skipped binding. A substitution replaces at least one ID-target pair at equal delivery count, even with zero byte delta. Budget displacement means a binding moved between skipped and delivered. Read each policy's impact and both ordered views for the affected IDs and targets.
+- BLOCKED means a simulation failed, a selected ID lacks inventory evidence, or any active origin is indeterminate. Inspect current and candidate status to locate override errors. Missing registry evidence blocks even when outside the task.
+- FAIL indicates a selection invariant violation such as a retired selection, an ineligible proposed selection, a duplicate binding, overlap between skipped and delivered, or a budget overrun. It takes precedence over BLOCKED.
+
+The gate consumes typed simulations before serialization. It does not validate external reports, certify store integrity or grant permission to enforce a policy.

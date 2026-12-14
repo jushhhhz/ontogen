@@ -568,6 +568,7 @@ fn shadow_compares_conflicts_per_target_and_blocks_invalid_overrides() {
     ];
     orphan(r, &spare);
     let c = shadow(r, &args);
+    check_gate(&c, "REVIEW_REQUIRED", "conflicts_changed");
     assert_eq!(
         c["compatibility"]["impact"]["conflicts_changed"],
         serde_json::json!([1])
@@ -577,6 +578,7 @@ fn shadow_compares_conflicts_per_target_and_blocks_invalid_overrides() {
     assert_eq!(c["target_count"], 2);
     assert_eq!(c["current"]["delivered"][0]["target"], 2);
     assert_eq!(c["current"]["conflicts"][0]["target"], 1);
+    check_gate(&c, "REVIEW_REQUIRED", "conflicts_removed");
     assert_eq!(
         c["compatibility"]["impact"]["conflicts_removed"],
         serde_json::json!([1])
@@ -592,6 +594,7 @@ fn shadow_compares_conflicts_per_target_and_blocks_invalid_overrides() {
     choice.extend(["--memory-override", &narrow, "--memory-override-path", a]);
     let c = shadow(r, &choice);
     assert_eq!(c["current"]["override"], "applicable");
+    check_gate(&c, "BLOCKED", "invalid_override");
     assert_eq!(c["compatibility"]["status"], "invalid_override");
     assert!(c["compatibility"]["impact"].is_null());
     assert_eq!(c["strict"]["status"], "invalid_override");
@@ -711,6 +714,7 @@ fn shadow_reports_unavailable_and_oversized_override_without_fallback() {
     let id = seed(r, &"x".repeat(1300), "*", None);
     let c = shadow(r, &["--memory-override", &id]);
     assert_eq!(c["current"]["status"], "override_over_budget");
+    check_gate(&c, "BLOCKED", "override_over_budget");
     assert!(c["current"]["impact"].is_null());
     Connection::open(r.join(".ontogen/standalone.sqlite3"))
         .unwrap()
@@ -718,6 +722,64 @@ fn shadow_reports_unavailable_and_oversized_override_without_fallback() {
         .unwrap();
     let c = shadow(r, &[]);
     assert_eq!(c["current"]["status"], "selection_unavailable");
+    check_gate(&c, "BLOCKED", "selection_unavailable");
     assert_eq!(c["inventory"]["class_by_id"][&id], "invalid_metadata");
     assert!(c["compatibility"]["impact"].is_null());
+}
+
+fn check_gate(c: &Value, status: &str, reason: &str) {
+    let gate = &c["gate"]["compatibility"];
+    assert_eq!(gate["status"], status, "{gate}");
+    assert!(
+        gate["reasons"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!(reason)),
+        "{gate}"
+    );
+}
+
+#[test]
+fn gate_detects_equal_size_substitution() {
+    let tmp = TempDir::new().unwrap();
+    let r = tmp.path();
+    let first = seed(r, &"a".repeat(750), "*", None);
+    let next = seed(r, &"b".repeat(750), "*", None);
+    let before = shadow(r, &[]);
+    assert_eq!(before["gate"]["compatibility"]["status"], "PASS");
+    assert_eq!(before["gate"]["strict"]["status"], "REVIEW_REQUIRED");
+    orphan(r, &first);
+    let c = shadow(r, &[]);
+    for kind in ["current", "compatibility"] {
+        assert_eq!(c[kind]["delivered"].as_array().unwrap().len(), 1);
+        assert_eq!(c[kind]["budget_used"], 772);
+    }
+    assert_eq!(c["current"]["delivered"][0]["memory_id"], first);
+    assert_eq!(c["compatibility"]["delivered"][0]["memory_id"], next);
+    assert_eq!(c["compatibility"]["impact"]["budget_delta"], 0);
+    for code in [
+        "substitution",
+        "budget_displacement",
+        "newly_delivered",
+        "no_longer_delivered",
+    ] {
+        check_gate(&c, "REVIEW_REQUIRED", code);
+    }
+    assert_eq!(
+        shadow(r, &["--workflow", "another"])["gate"]["status"],
+        "PASS"
+    );
+}
+
+#[test]
+fn gate_distinguishes_empty_from_missing_origin_evidence() {
+    let tmp = TempDir::new().unwrap();
+    let r = tmp.path();
+    assert_eq!(shadow(r, &[])["gate"]["status"], "PASS");
+    let id = seed(r, "PRIVATE", "*", None);
+    fs::remove_file(r.join(".ontogen/registry.sqlite3")).unwrap();
+    let c = shadow(r, &[]);
+    assert_eq!(c["inventory"]["class_by_id"][&id], "indeterminate");
+    check_gate(&c, "BLOCKED", "indeterminate_origin");
+    assert_eq!(c["gate"]["status"], "BLOCKED");
 }

@@ -159,6 +159,8 @@ fn view(
         "conflicts":state.conflicts.values().collect::<Vec<_>>(),"impact":impact})
 }
 
+mod gate;
+
 pub(super) fn compare(db: Option<&Connection>, inventory: &Inventory, ctx: &Context) -> Value {
     let mut groups = Groups::new();
     let mut seen = BTreeSet::new();
@@ -180,7 +182,7 @@ pub(super) fn compare(db: Option<&Connection>, inventory: &Inventory, ctx: &Cont
     let strict = simulate(db, ctx, &paths, &mut groups, |_| false);
     let requested = ctx.choice.is_some();
     let classes: BTreeMap<_, _> = inventory.iter().map(|(k, v)| (k, v.label())).collect();
-    json!({"enforced":false,"inventory":{"class_by_id":classes,
+    json!({"gate":gate::assess(inventory,&current,&compatibility,&strict),"enforced":false,"inventory":{"class_by_id":classes,
         "compatibility_count":inventory.values().filter(|v|**v==Eligibility::Legacy).count(),
         "strict_count":0,"strict_reason":"no_verified_authorization_in_schema"},
         "target_source":if ctx.outputs.is_empty(){"changed"}else{"output-target"},
