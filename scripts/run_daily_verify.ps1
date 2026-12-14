@@ -62,7 +62,12 @@ Write-Host ("Verdict     : {0}" -f $res.result.verdict)
 Write-Host ("Valid Spans : {0} | Peak RSS: {1} MB | Wall: {2} ms" -f $res.valid_spans, $res.peak_rss_mb, $res.wall_ms)
 Write-Host ("Evidence    : {0}" -f ($res.result.evidence_refs -join ", "))
 Write-Host ("Explanation : {0}" -f $res.result.explanation)
+$labelsPath = Join-Path $Workspace ".ontogen\organic_labels.jsonl"
 Write-Host ""
-Write-Host "If this verdict is wrong, teach Ontogen:" -ForegroundColor Yellow
+Write-Host "If this verdict is CORRECT, confirm it for Ring 2.1:" -ForegroundColor Green
+Write-Host ("  Add-Content `"$labelsPath`" '{0}'" -f (@{run_id=$res.run_id; status="approved"} | ConvertTo-Json -Compress))
+Write-Host ""
+Write-Host "If this verdict is WRONG, teach Ontogen and record a correction:" -ForegroundColor Yellow
 Write-Host ("  `$fb = (& `"$ontogen`" --workspace `"$Workspace`" feedback --workflow $Workflow --summary `"<why wrong>`" | ConvertFrom-Json)" )
 Write-Host ("  & `"$ontogen`" --workspace `"$Workspace`" remember `$fb.id --workflow $Workflow --instruction `"<rule>`"")
+Write-Host ("  Add-Content `"$labelsPath`" '{`"run_id`":`"$($res.run_id)`",`"status`":`"corrected`",`"verdict`":`"insufficient_evidence`",`"explanation`":`"<why>`"}'")
