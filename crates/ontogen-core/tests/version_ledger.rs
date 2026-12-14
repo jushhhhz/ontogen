@@ -1,4 +1,4 @@
-//! MEM-011 experiment. This fixture never opens an Ontogen workspace.
+//! MEM-011 through MEM-015 experiments. This fixture never opens an Ontogen workspace.
 use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -24,25 +24,62 @@ CREATE TABLE versions(
     UNIQUE(lineage,id),
     FOREIGN KEY(lineage,predecessor) REFERENCES versions(lineage,id)
 );
+CREATE TABLE events(
+    operation TEXT PRIMARY KEY NOT NULL,
+    lineage TEXT NOT NULL REFERENCES lineages(id),
+    revision INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK(action IN ('activate','replace','retract','retire')),
+    target TEXT NOT NULL,
+    head TEXT,
+    request TEXT NOT NULL,
+    receipt TEXT NOT NULL,
+    UNIQUE(lineage,revision),
+    FOREIGN KEY(lineage,target) REFERENCES versions(lineage,id),
+    FOREIGN KEY(lineage,head) REFERENCES versions(lineage,id)
+);
+CREATE TABLE exclusions(version TEXT PRIMARY KEY REFERENCES versions(id), reason TEXT NOT NULL);
+CREATE VIEW heads AS SELECT lineage,revision,head FROM events e
+    WHERE NOT EXISTS(SELECT 1 FROM events n WHERE n.lineage=e.lineage AND n.revision>e.revision);
 CREATE TRIGGER continuity BEFORE INSERT ON versions BEGIN
     SELECT CASE WHEN NEW.revision != 1+coalesce(
-        (SELECT max(revision) FROM versions WHERE lineage=NEW.lineage),0)
-        OR NEW.predecessor IS NOT (SELECT id FROM versions WHERE lineage=NEW.lineage
-                                   ORDER BY revision DESC LIMIT 1)
+        (SELECT revision FROM heads WHERE lineage=NEW.lineage),0)
+        OR NEW.predecessor IS NOT (SELECT head FROM heads WHERE lineage=NEW.lineage)
         OR EXISTS(SELECT 1 FROM versions WHERE id=NEW.id OR operation=NEW.operation)
         THEN raise(ABORT,'invalid append') END;
 END;
+CREATE TRIGGER advance BEFORE INSERT ON events BEGIN
+    SELECT CASE WHEN NEW.revision != 1+coalesce(
+        (SELECT revision FROM heads WHERE lineage=NEW.lineage),0)
+        OR EXISTS(SELECT 1 FROM events WHERE target=NEW.head AND action IN ('retire','retract'))
+        OR (NEW.action IN ('activate','replace') AND (
+            NEW.head IS NOT NEW.target OR NOT EXISTS(
+                SELECT 1 FROM versions WHERE id=NEW.target AND revision=NEW.revision
+                AND operation=NEW.operation AND request=NEW.request AND receipt=NEW.receipt
+                AND json_extract(request,'$.action')=NEW.action)))
+        OR (NEW.action IN ('retire','retract') AND EXISTS(
+            SELECT 1 FROM events WHERE target=NEW.target AND action IN ('retire','retract')))
+        OR (NEW.action='retire' AND NEW.head IS NOT (
+            SELECT nullif(head,NEW.target) FROM heads WHERE lineage=NEW.lineage))
+        OR (NEW.action='retract' AND (
+            NEW.target IS NOT (SELECT head FROM heads WHERE lineage=NEW.lineage)
+            OR (SELECT predecessor FROM versions WHERE id=NEW.target) IS NULL
+            OR (NEW.head IS NOT NULL AND (
+                NEW.head IS NOT (SELECT predecessor FROM versions WHERE id=NEW.target)
+                OR EXISTS(SELECT 1 FROM exclusions WHERE version=NEW.head)))))
+        THEN raise(ABORT,'invalid event') END;
+END;
 CREATE VIEW lifecycle AS SELECT v.*,
-    CASE WHEN EXISTS(SELECT 1 FROM versions n WHERE n.lineage=v.lineage AND n.revision>v.revision)
-         THEN 'superseded' ELSE 'active' END AS status
-    FROM versions v;
+    CASE WHEN EXISTS(SELECT 1 FROM events WHERE target=v.id AND action='retire') THEN 'retired'
+         WHEN EXISTS(SELECT 1 FROM events WHERE target=v.id AND action='retract') THEN 'retracted'
+         WHEN h.head=v.id THEN 'active' ELSE 'superseded' END AS status
+    FROM versions v JOIN heads h ON h.lineage=v.lineage;
 "#;
 
 fn setup() -> TempDir {
     let dir = TempDir::new().unwrap();
     let db = Connection::open(dir.path().join("experiment.db")).unwrap();
     db.execute_batch(SCHEMA).unwrap();
-    for table in ["lineages", "versions", "feedback"] {
+    for table in ["lineages", "versions", "feedback", "events", "exclusions"] {
         for action in ["UPDATE", "DELETE"] {
             db.execute_batch(&format!(
                 "CREATE TRIGGER forbid_{action}_{table} BEFORE {action} ON {table}
@@ -163,6 +200,26 @@ struct Outcome {
     replayed: bool,
 }
 
+fn retry(db: &Connection, operation: &str, payload: &str) -> Result<Option<Outcome>> {
+    if let Some((original, receipt)) = db
+        .query_row(
+            "SELECT request,receipt FROM events WHERE operation=?1",
+            [operation],
+            |row| Ok((row.get::<_, String>(0)?, row.get(1)?)),
+        )
+        .optional()?
+    {
+        if original != payload {
+            return Err(Refusal::Mismatch);
+        }
+        return Ok(Some(Outcome {
+            receipt,
+            replayed: true,
+        }));
+    }
+    Ok(None)
+}
+
 fn apply(db: &mut Connection, c: Change, approved: &str) -> Result<Outcome> {
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let body: String = tx
@@ -178,21 +235,8 @@ fn apply(db: &mut Connection, c: Change, approved: &str) -> Result<Outcome> {
     if digest != approved {
         return Err(Refusal::Unauthorized);
     }
-    if let Some((original, receipt)) = tx
-        .query_row(
-            "SELECT request,receipt FROM versions WHERE operation=?1",
-            [c.operation],
-            |row| Ok((row.get::<_, String>(0)?, row.get(1)?)),
-        )
-        .optional()?
-    {
-        if original != payload {
-            return Err(Refusal::Mismatch);
-        }
-        return Ok(Outcome {
-            receipt,
-            replayed: true,
-        });
+    if let Some(saved) = retry(&tx, c.operation, &payload)? {
+        return Ok(saved);
     }
     if !matches!(c.format, "csv" | "json")
         || !matches!(c.scope, "alpha" | "beta")
@@ -204,8 +248,8 @@ fn apply(db: &mut Connection, c: Change, approved: &str) -> Result<Outcome> {
     }
     let head = tx
         .query_row(
-            "SELECT v.id,v.revision,l.scope FROM lifecycle v JOIN lineages l ON v.lineage=l.id
-        WHERE v.lineage=?1 AND v.status='active'",
+            "SELECT h.head,h.revision,l.scope FROM heads h JOIN lineages l ON h.lineage=l.id
+        WHERE h.lineage=?1 AND h.head IS NOT NULL",
             [c.lineage],
             |row| {
                 Ok((
@@ -226,6 +270,13 @@ fn apply(db: &mut Connection, c: Change, approved: &str) -> Result<Outcome> {
             }
         }
         None if c.previous.is_none() && c.expected == 0 => {
+            if tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM lineages WHERE id=?1)",
+                [c.lineage],
+                |r| r.get(0),
+            )? {
+                return Err(Refusal::Stale);
+            }
             tx.execute(
                 "INSERT INTO lineages VALUES(?1,?2,'export')",
                 [c.lineage, c.scope],
@@ -257,6 +308,22 @@ fn apply(db: &mut Connection, c: Change, approved: &str) -> Result<Outcome> {
             receipt
         ],
     )?;
+    tx.execute(
+        "INSERT INTO events VALUES(?1,?2,?3,?4,?5,?5,?6,?7)",
+        params![
+            c.operation,
+            c.lineage,
+            revision,
+            if c.previous.is_some() {
+                "replace"
+            } else {
+                "activate"
+            },
+            c.version,
+            payload,
+            receipt
+        ],
+    )?;
     tx.commit()?;
     Ok(Outcome {
         receipt,
@@ -282,7 +349,7 @@ fn inspect(db: &Connection, scope: &str) -> Value {
         .prepare(
             "SELECT v.id,json_extract(request,'$.decision_value')
         FROM lifecycle v JOIN lineages l ON l.id=v.lineage
-        WHERE status='active' AND scope=?1 ORDER BY v.id",
+        WHERE status='active' AND scope=?1 AND NOT EXISTS(SELECT 1 FROM exclusions WHERE version=v.id) ORDER BY v.id",
         )
         .unwrap();
     let choices: Vec<(String, String)> = stmt
@@ -601,3 +668,6 @@ fn older_snapshot_cannot_prove_the_current_head_by_matching_text() {
     assert_eq!(witness[1].1, "superseded");
     assert_eq!(witness[2].1, "active");
 }
+
+#[path = "version_ledger/lifecycle.rs"]
+mod lifecycle;

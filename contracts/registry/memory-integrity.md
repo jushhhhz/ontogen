@@ -71,7 +71,7 @@ Use a shared writer barrier or equivalent consistent-cut protocol, SQLite-consis
 
 See [Workspace recovery package v1](workspace-recovery-v1.md) for the 44H.3A proposal and disposable fixture boundaries.
 
-## 44H.4 disposable version ledger
+## 44H.4 disposable version ledger (historical baseline 95542c3)
 
 Run cargo test --offline --locked -p ontogen-core --test version_ledger. The experiment in crates/ontogen-core/tests/version_ledger.rs exercises MEM-011 in a fresh temporary database. No live store, migration, runtime retrieval or recipe authority participates.
 
@@ -80,3 +80,18 @@ Each lineage fixes one export workflow and one exact scope (alpha or beta). A ve
 An immediate transaction checks a synthetic grant against a sorted JSON request including the feedback digest, checks previous operations before head validation, and requires both the expected revision and named predecessor. An exact retry returns its historical receipt without reactivation. A new version and receipt commit in one insert. Append guards reject history edits through fixture connections. The source data and grants are synthetic. The tests assume authenticated access and cannot establish owner identity, expiry or protection against direct database replacement.
 
 A fresh reader process must see JSON on alpha, its CSV predecessor superseded and beta unchanged. Additional tests cover rejected mutations, an aborted insert, competing writers, overlapping lineages, a pinned WAL reader and an older snapshot whose instruction matches a later head. The snapshot comparison is diagnostic only. The ledger has no retire or retract operation. Before 44H.5, replace the highest-revision shortcut with an explicit lifecycle projection capable of preserving terminal exclusions and distinguishing a superseded version from a retired one. The 44H.3 freshness witness assumes past heads were retired and cannot directly represent these replacement semantics. MEM-016 remains an operational blocker.
+
+
+## 44H.5 disposable lifecycle projection
+
+Run cargo test --offline --locked -p ontogen-core --test version_ledger. The same temporary ledger retains the seven MEM-011 regression tests. See crates/ontogen-core/tests/version_ledger.rs for schema and write boundaries and version_ledger/lifecycle.rs for decisions, scope probes and MEM-012 through MEM-015 experiments.
+
+Each accepted operation appends an immutable event with the target, action, lineage revision, resulting head (possibly null), exact request and receipt. The heads view reads the latest event per lineage. A version's creation revision stays fixed. A restored head can therefore receive a new successor without pointing through a retracted version. The immediate transaction writes the version, when needed, and its event together. Exact request replay returns the prior receipt. A changed request or stale revision cannot alter the head.
+
+- Retract requires the current replacement and its revision. Inspect only the named predecessor. Restore its original identity only if superseded and eligible. Otherwise append the retraction with a null head and request review. Leave the lineage inactive or propose a fresh scoped rule.
+- Retire permanently excludes the named head or superseded version. Retiring the head leaves no head. An independent lineage stays independent.
+- A restored head may still conflict at delivery. Withhold the disputed target and allow a choice only among its eligible conflicting versions for that call. The next task resolves from the ledger again. No durable override event exists.
+
+The tests cover a separate read-only restart, replacement after restoration, no ancestor skipping, denied overrides, input exclusions, direct SQL guard checks, WAL reader isolation, interrupted event insertion, a historical snapshot and competing decisions. Retractions advance the event revision without creating a version. An older image cannot establish the latest event. No old image is promoted.
+
+Scope is one disposable workflow, two exact first-level scopes and CSV/JSON. The exclusion table models external disqualifications, including orphaned evidence, quarantine, scope mismatch and withdrawn authorization. Owner grants and task choices are synthetic. No live authorization, recovery integration or migration is established. The separate 44H.3C.1 witness still models retirement only. Do not infer terminal retirement from supersession when designing the 44H.6 replay. MEM-016 remains open.
