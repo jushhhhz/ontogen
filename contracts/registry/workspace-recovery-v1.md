@@ -87,3 +87,15 @@ The child locates the staged projection in the reference chain, then checks the 
 - Retain observed retirements and independently established exclusions. No verdict enables automatic delivery or publication.
 
 The complete-rollback control deliberately restores the original witness too. Agreement returns MATCH because no surviving evidence distinguishes that replay from the original state. Production freshness needs an independently protected reference. This experiment only covers the projected fields and one synthetic correction lineage. It does not establish trusted time, durable monotonic storage, authenticated history, or crash-safe publication.
+
+## 44H.3D disposable generation switch
+
+Run cargo test --offline --locked -p ontogen-cli --test memory_doctor snapshot::switching. The test-only switching.rs module uses the A and B packages from the coordinated snapshot fixtures. It exposes no runtime command. The old generation stays available for existing readers. The parent checks the source identities and independently retains SHA-256 values for each manifest, database and artifact.
+
+A separate temporary SQLite WAL catalog holds the pointer, a trigger-recorded transition log and a receipt bound to the operation and both manifest digests. One immediate transaction serializes competing switches and commits all three records together. Staging copies into the inactive directory only while A is current and no transition exists. A retry verifies the visible generation and existing binding before returning replay success. An inconsistent catalog, damaged generation or changed candidate blocks the tested operation. No fallback silently reactivates A.
+
+Readers query pointer, transition counts and receipt in one statement. They verify the selected directory and hold its path for registry, standalone and artifact reads. Three readers pause after a registry read. An unsafe control resolves the path again after commit. The independent check compares feedback identity, current memory origin, decision and artifact bytes. Old readers can finish on A. New readers see B after commit. These are storage observations only. They confer no permission to deliver retired memory.
+
+The parent terminates only its own paused test children. Before staging, after one component, after verification, after the pointer write and after the receipt write, observers must see A with no committed switch or receipt. After commit before acknowledgement and during replay they must see B with one switch and one receipt. Fresh child retries must converge to B with the same receipt and exactly one recorded A-to-B transition.
+
+This is partial MEM-025 and MEM-027 evidence for one synthetic operation. The experiment assumes immutable generation files and trusted parent bindings. No arbitrary termination inside SQLite commit, power loss, durable filesystem guarantee, old-generation reclamation, authenticated history or runtime authorization is established. Full rollback of all independent evidence remains unresolved. No live publication or migration is enabled.

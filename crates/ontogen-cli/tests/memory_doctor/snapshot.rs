@@ -394,3 +394,6 @@ fn committed_wal_only_changes_survive_checkpoint_attempt() {
 
 #[path = "restore.rs"]
 mod restore;
+
+#[path = "switching.rs"]
+mod switching;
