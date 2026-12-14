@@ -161,7 +161,10 @@ fn test_backup_restore_and_failure_taint_and_rollback() {
     let bak = tmp.path().join("reg.bak");
     let bres = backup_registry(ws, &bak, true).unwrap();
     let sha = bres["sha256"].as_str().unwrap();
-    restore_registry(ws, &bak, Some(sha), false).unwrap();
+    let refusal = restore_registry(ws, &bak, Some(sha), false).unwrap_err();
+    let receipt: serde_json::Value = serde_json::from_str(&refusal.to_string()).unwrap();
+    assert_eq!(receipt["reason"], "registry_restore_disabled");
+    assert_eq!(ontogen_core::db::file_sha256(&bak).unwrap(), sha);
 
     let ro = open_ro_registry(ws).unwrap();
     let hist = cmd_history(&ro, Some("code-verification"), 20).unwrap();

@@ -151,6 +151,7 @@ enum Commands {
         #[arg(long)]
         overwrite: bool,
     },
+    /// Disabled for memory safety (MEM-016). All restore requests are refused.
     Restore {
         #[arg(long = "from")]
         source: PathBuf,
@@ -393,7 +394,12 @@ fn run(cli: Cli) -> Result<Value> {
     let cmd = cli
         .command
         .ok_or_else(|| OntogenError::new("Subcommand required (or pass --mcp)."))?;
-    let (workspace, source) = resolve_workspace(cli.workspace.as_deref())?;
+    // Restore is refusal-only, even when no workspace exists or can be discovered.
+    let (workspace, source) = if matches!(&cmd, Commands::Restore { .. }) {
+        (cli.workspace.unwrap_or_default(), "unused")
+    } else {
+        resolve_workspace(cli.workspace.as_deref())?
+    };
 
     match cmd {
         Commands::Probe => Ok(ontogen_core::review::probe(&workspace)),
@@ -663,7 +669,8 @@ fn verify_failed_contract() {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
-    if cli.mcp {
+    let restoring = matches!(&cli.command, Some(Commands::Restore { .. }));
+    if cli.mcp && !restoring {
         if let Err(e) = ontogen_mcp::serve_stdio() {
             eprintln!("MCP error: {e}");
             return ExitCode::from(1);
@@ -679,6 +686,10 @@ fn main() -> ExitCode {
             } else {
                 ExitCode::SUCCESS
             }
+        }
+        Err(refusal) if restoring => {
+            println!("{refusal}");
+            ExitCode::from(2)
         }
         Err(e) => {
             eprintln!("Error: {e}");

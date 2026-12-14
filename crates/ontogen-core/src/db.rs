@@ -335,106 +335,24 @@ pub fn backup_registry(workspace: &Path, to: &Path, overwrite: bool) -> Result<V
     }))
 }
 
+/// MEM-016 containment. No destination is qualified for registry-only restore.
+/// Keep the public signature for callers, but never inspect either path.
 pub fn restore_registry(
-    workspace: &Path,
-    from: &Path,
-    expected_sha256: Option<&str>,
-    no_safety_backup: bool,
+    _workspace: &Path,
+    _from: &Path,
+    _expected_sha256: Option<&str>,
+    _no_safety_backup: bool,
 ) -> Result<Value> {
-    let src_path = normalize_path(&fs::canonicalize(from)?);
-    if !src_path.is_file() {
-        return Err(OntogenError::new(format!(
-            "Backup source {} is not a file.",
-            src_path.display()
-        )));
-    }
-    let actual_sha = file_sha256(&src_path)?;
-    if let Some(exp) = expected_sha256 {
-        if actual_sha.to_lowercase() != exp.trim().to_lowercase() {
-            return Err(OntogenError::new(format!(
-                "Backup SHA-256 mismatch: expected {exp}, got {actual_sha}."
-            )));
-        }
-    }
-
-    let (uv, count) = {
-        let src = open_ro(&src_path).map_err(|e| {
-            OntogenError::new(format!("Backup file is unreadable or corrupt: {e}"))
-        })?;
-        let integrity: String = src
-            .query_row("PRAGMA integrity_check", [], |r| r.get(0))
-            .map_err(|e| OntogenError::new(format!("Backup file is unreadable or corrupt: {e}")))?;
-        if integrity != "ok" {
-            return Err(OntogenError::new(format!(
-                "Backup file integrity check failed: {integrity}"
-            )));
-        }
-        if !has_events_table(&src)? {
-            return Err(OntogenError::new(
-                "Backup file does not contain an events table.",
-            ));
-        }
-        let uv = check_schema_version_ro(&src)?;
-        let count: i64 = src.query_row("SELECT COUNT(*) FROM events", [], |r| r.get(0))?;
-        (uv, count)
-    };
-
-    let db_dir = workspace.join(".ontogen");
-    fs::create_dir_all(&db_dir)?;
-    let live_db = db_dir.join("registry.sqlite3");
-
-    let safety_path = if live_db.exists() && !no_safety_backup {
-        let stamp = Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
-        let sp = db_dir.join(format!("registry.sqlite3.pre-restore-{stamp}.bak"));
-        let cur_src = open_ro(&live_db)?;
-        let mut cur_dst = Connection::open(&sp)?;
-        let backup = Backup::new(&cur_src, &mut cur_dst)?;
-        backup.run_to_completion(100, Duration::from_millis(10), None)?;
-        Some(sp)
-    } else {
-        None
-    };
-
-    let suffix = &Uuid::new_v4().simple().to_string()[..8];
-    let tmp_live = db_dir.join(format!(".registry.sqlite3.restore-{suffix}.tmp"));
-    let copy_res = (|| -> Result<()> {
-        {
-            let src = open_ro(&src_path)?;
-            let mut dst = Connection::open(&tmp_live)?;
-            dst.busy_timeout(Duration::from_secs(10))?;
-            let backup = Backup::new(&src, &mut dst)?;
-            backup.run_to_completion(100, Duration::from_millis(10), None)?;
-        }
-        {
-            let ver = open_ro(&tmp_live)?;
-            let integrity: String = ver.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
-            if integrity != "ok" {
-                return Err(OntogenError::new(
-                    "Restored temporary database failed integrity check.",
-                ));
-            }
-        }
-        Ok(())
-    })();
-
-    if let Err(e) = copy_res {
-        let _ = fs::remove_file(&tmp_live);
-        return Err(e);
-    }
-
-    if let Err(e) = fs::rename(&tmp_live, &live_db) {
-        let _ = fs::remove_file(&tmp_live);
-        return Err(e.into());
-    }
-
-    Ok(json!({
-        "restored_from": src_path.to_string_lossy(),
-        "registry_path": live_db.to_string_lossy(),
-        "sha256": actual_sha,
-        "schema_version": uv,
-        "event_count": count,
-        "safety_backup": safety_path.map(|p| p.to_string_lossy().to_string()),
-    }))
+    let refusal = json!({
+        "version": 1,
+        "product": "registry_only",
+        "status": "refused",
+        "reason": "registry_restore_disabled",
+        "effect": "none",
+        "exclusions": ["standalone", "memories", "runs", "artifacts", "recipes", "models"],
+        "memory_recovered": false,
+    });
+    Err(OntogenError::new(refusal.to_string()))
 }
 
 pub fn snapshot_active_state(workspace: &Path, workflow: Option<&str>) -> Result<Value> {

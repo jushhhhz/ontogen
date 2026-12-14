@@ -4,6 +4,8 @@ All notable changes to the **Ontogen** monorepo (`ontogen-core`, `ontogen-infere
 
 ## [Unreleased]
 
+- **Breaking change (MEM-016).** Registry restore is disabled for every destination, including an empty one. The CLI exits 2 with a registry_restore_disabled JSON refusal. The core returns an error. Backup creation and diagnostics remain available. Keep existing workspaces and backups intact. This build cannot recover them.
+
 - The optional CLI-only `ontogen probe` checks trusted Python suites on disposable copies. The standard verify command now withholds verified when only static test evidence is available. Mechanical exit behavior stays unchanged.
 - Advisor reports conditional and three-rule conflicts, literal mismatches and import-chain evidence. Its workflow_guidance field identifies the source for each selected check. Both skills describe the coordinated workflow.
 

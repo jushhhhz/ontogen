@@ -1,6 +1,20 @@
 # MEM-016 registry-only restore containment
 
-44H.6C.1 proposal against 9212c84. No implementation authority. MEM-016 remains open. This narrows the future compatibility exception in [memory integrity](memory-integrity.md) for the first containment release. See MEM-020 for product labeling and [the 18 acceptance cases](../../specs/mem-016-containment.json) for exact stimuli and observations. ONT-COMMON-001, ONT-DB-001/002 and ONT-SEC-001 under ADR-002/003/004/009/010.
+## Current behavior under 44H.6D.2
+
+Owner-authorized refusal only. MEM-016 is contained at the registry restore entry point in this source revision. No platform is qualified for publication. Even fresh recovery is disabled. The prior staging experiment exposed changes after verification despite a cooperative lock.
+
+For every parsed restore request, the CLI bypasses workspace discovery, prints the following JSON to stdout and exits 2. The core restore_registry signature remains available and returns Err with the same JSON message. Neither path inspects the source or destination. The required --from argument and optional --sha256 and --no-safety-backup flags remain parseable. No option overrides refusal. Invalid command syntax still uses normal argument errors.
+
+```json
+{"version":1,"product":"registry_only","status":"refused","reason":"registry_restore_disabled","effect":"none","exclusions":["standalone","memories","runs","artifacts","recipes","models"],"memory_recovered":false}
+```
+
+Backup creation, doctor, eligibility simulations and existing orphan behavior are unchanged. Keep the workspace and backup intact. There is no supported registry restore in this build. This containment neither repairs earlier orphans nor satisfies MEM-020 recovery availability. No staging, migration, repair or recovery is authorized.
+
+## Deferred recovery design
+
+The remainder is the 44H.6C.1 proposal against 9212c84. Its success cases and detailed refusal precedence are deferred. They do not apply to the unconditional guard above. This narrows the future compatibility exception in [memory integrity](memory-integrity.md) for the first containment release. See MEM-020 for product labeling and [the 18 acceptance cases](../../specs/mem-016-containment.json) for exact stimuli and observations. ONT-COMMON-001, ONT-DB-001/002 and ONT-SEC-001 under ADR-002/003/004/009/010.
 
 ## Safety rule
 

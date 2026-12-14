@@ -36,6 +36,17 @@ FAIL acceptance_restore_surfaces|PARTIAL historical_package_preserves_later_reti
 -|PARTIAL interrupt_and_retry reset_pointer_and_lost_receipt_cannot_repeat_a_recorded_switch|Repeat effect blocked in fixture. Shared report omits payloads. No general receipt privacy proof."""
 
 
+# Keep the historical failure mapping for pre-containment runs. Never mix eras.
+CONTAINMENT = {
+    "MEM-016": ("PASS mem016_preserves_feedback_memory_and_selection mem016_refuses_before_workspace_resolution",
+                "Refusal preserved T1. All registry restoration is disabled."),
+    "MEM-017": ("FAIL* legacy_orphan_remains_observable_without_repair",
+                "Existing orphan remains selectable in current simulation. Strict mode withheld it."),
+    "MEM-020": ("BLOCKED mem016_refuses_empty_unknown_and_standalone_destinations",
+                "Even fresh recovery is disabled. Refusal lists exclusions."),
+}
+
+
 def render(log):
     spec = (Path(__file__).resolve().parents[1] / "specs/memory-integrity.json").read_bytes()
     digest = hashlib.sha256(spec.replace(b"\r\n", b"\n")).hexdigest()
@@ -51,9 +62,14 @@ def render(log):
         raise ValueError("Require successful workspace replay")
     passed = Counter(t.split("::")[-1] for t in re.findall(r"^test (\S+) \.\.\. ok\s*$", data, re.M))
     output = ["| Requirement | CLI | Fixture | Finding |", "|---|---|---|---|"]
+    current = any(t.startswith("mem016_") or t == "legacy_orphan_remains_observable_without_repair" for t in passed)
+    if current and {"acceptance_restore_surfaces", "restored_registry_leaves_orphan_observable_without_repair"} & passed.keys():
+        raise ValueError("Mixed restore evidence")
     counts = [Counter(), Counter()]
     for case, row in zip(cases, rows):
         cli, fixture, note = row.split("|")
+        if current and case["id"] in CONTAINMENT:
+            cli, note = CONTAINMENT[case["id"]]
         columns = []
         for count, cell in zip(counts, [cli, fixture]):
             status, *tests = cell.split()

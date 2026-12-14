@@ -110,34 +110,143 @@ fn empty_and_legacy_origins_without_migration() {
     assert_eq!(r["assessments"]["provenance_unverified"], 1);
 }
 
+fn assert_restore_refused(root: &Path, from: &Path, digest: Option<&str>, skip: bool) {
+    let expected = serde_json::json!({
+        "version":1,"product":"registry_only","status":"refused",
+        "reason":"registry_restore_disabled","effect":"none","memory_recovered":false,
+        "exclusions":["standalone","memories","runs","artifacts","recipes","models"]
+    });
+    let mut args = vec!["restore", "--from", from.to_str().unwrap()];
+    if let Some(pin) = digest {
+        args.extend(["--sha256", pin]);
+    }
+    if skip {
+        args.push("--no-safety-backup");
+    }
+    let before = files(root);
+    let out = cli(root, &args);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stderr.is_empty());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&out.stdout).unwrap(),
+        expected
+    );
+    assert!(before == files(root), "CLI changed destination");
+    let err = ontogen_core::db::restore_registry(root, from, digest, skip).unwrap_err();
+    assert_eq!(
+        serde_json::from_str::<Value>(&err.to_string()).unwrap(),
+        expected
+    );
+    assert!(before == files(root), "core changed destination");
+}
+
 #[test]
-fn restored_registry_leaves_orphan_observable_without_repair() {
+fn mem016_preserves_feedback_memory_and_selection() {
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();
-    let backup = root.join("t0.sqlite3");
-    let path = backup.to_str().unwrap();
+    let backup_dir = TempDir::new().unwrap();
+    let backup = backup_dir.path().join("PRIVATE.sqlite3");
     ok(root, &["feedback", "--summary", "before"]);
-    ok(root, &["backup", "--to", path]);
-    let event = ok(root, &["feedback", "--summary", "PRIVATE"]);
-    let memory = ok(
-        root,
-        &[
-            "remember",
-            event["id"].as_str().unwrap(),
-            "--instruction",
-            "PRIVATE",
-        ],
-    );
+    let receipt = ok(root, &["backup", "--to", backup.to_str().unwrap()]);
+    let digest = receipt["sha256"].as_str().unwrap();
+    assert_eq!(ontogen_core::db::file_sha256(&backup).unwrap(), digest);
+    let source = files(backup_dir.path());
+    let id = seed(root, "PRIVATE", "*", Some("csv"));
+    let args = ["--output-target", "alpha/file"];
+    let before = shadow(root, &args);
+    assert_eq!(before["current"]["delivered"][0]["memory_id"], id);
+    for pin in [None, Some(digest), Some("PRIVATE-invalid")] {
+        for skip in [false, true] {
+            assert_restore_refused(root, &backup, pin, skip);
+        }
+    }
+    assert_eq!(shadow(root, &args), before);
     assert_eq!(doctor(root, true)["origins"]["matching_legacy_origin"], 1);
-    ok(root, &["restore", "--from", path]);
-    let r = doctor(root, true);
-    assert_eq!(r["origins"]["orphan_origin"], 1);
-    assert_eq!(r["memories"][0]["assessment"], "would_withhold");
-    assert_eq!(r["memories"][0]["memory_id"], memory["id"]);
     assert_eq!(
         ok(root, &["memory", "list"])["memories"][0]["status"],
         "active"
     );
+    ok(root, &["memory", "retire", &id]);
+    assert_restore_refused(root, &backup, Some(digest), true);
+    assert_eq!(doctor(root, true)["stored_active"], 0);
+    assert!(source == files(backup_dir.path()));
+}
+
+#[test]
+fn mem016_refuses_empty_unknown_and_standalone_destinations() {
+    let src = TempDir::new().unwrap();
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path();
+    seed(src.path(), "PRIVATE", "*", Some("csv"));
+    let backup = src.path().join("PRIVATE.sqlite3");
+    let receipt = ok(src.path(), &["backup", "--to", backup.to_str().unwrap()]);
+    let digest = receipt["sha256"].as_str().unwrap();
+    let before = files(src.path());
+    assert_restore_refused(root, &backup, Some(digest), false);
+    assert_restore_refused(root, &backup, Some(digest), true);
+    let dir = root.join(".ontogen");
+    fs::create_dir(&dir).unwrap();
+    assert_restore_refused(root, &backup, None, false);
+    fs::copy(
+        src.path().join(".ontogen/standalone.sqlite3"),
+        dir.join("standalone.sqlite3"),
+    )
+    .unwrap();
+    assert_restore_refused(root, &backup, Some(digest), true);
+    fs::write(dir.join("registry.sqlite3-wal"), b"PRIVATE").unwrap();
+    fs::write(dir.join("unknown"), b"PRIVATE").unwrap();
+    assert_restore_refused(root, &root.join("missing"), None, true);
+    assert!(before == files(src.path()));
+}
+
+#[test]
+fn mem016_refuses_before_workspace_resolution() {
+    let tmp = TempDir::new().unwrap();
+    let missing = tmp.path().join("PRIVATE");
+    let out = Command::new(env!("CARGO_BIN_EXE_ontogen"))
+        .current_dir(tmp.path())
+        .arg("--workspace")
+        .arg(&missing)
+        .args(["restore", "--from", "PRIVATE"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stderr.is_empty());
+    let r: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(r["reason"], "registry_restore_disabled");
+    assert!(!missing.exists());
+    let nested = tmp.path().join("nested");
+    fs::create_dir(&nested).unwrap();
+    ok(tmp.path(), &["feedback", "--summary", "PRIVATE"]);
+    let before = files(tmp.path());
+    let implicit = Command::new(env!("CARGO_BIN_EXE_ontogen"))
+        .current_dir(nested)
+        .args(["restore", "--from", "PRIVATE"])
+        .output()
+        .unwrap();
+    assert_eq!(implicit.status.code(), Some(2));
+    assert_eq!(implicit.stdout, out.stdout);
+    assert!(implicit.stderr.is_empty());
+    assert!(before == files(tmp.path()));
+}
+
+#[test]
+fn legacy_orphan_remains_observable_without_repair() {
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path();
+    let id = seed(root, "PRIVATE", "*", Some("csv"));
+    orphan(root, &id);
+    let r = doctor(root, true);
+    assert_eq!(r["origins"]["orphan_origin"], 1);
+    assert_eq!(r["memories"][0]["assessment"], "would_withhold");
+    assert_eq!(r["memories"][0]["memory_id"], id);
+    assert_eq!(
+        ok(root, &["memory", "list"])["memories"][0]["status"],
+        "active"
+    );
+    let s = shadow(root, &["--output-target", "alpha/file"]);
+    assert_eq!(s["current"]["delivered"][0]["memory_id"], id);
+    assert_eq!(s["strict"]["delivered"], serde_json::json!([]));
 }
 
 #[test]
@@ -805,26 +914,6 @@ fn acceptance_origin_and_feedback() {
         ],
         "Unknown feedback",
     );
-}
-
-#[test]
-fn acceptance_restore_surfaces() {
-    let tmp = TempDir::new().unwrap();
-    let empty = TempDir::new().unwrap();
-    let root = tmp.path();
-    let backup = root.join("before.sqlite3");
-    let path = backup.to_str().unwrap();
-    ok(root, &["feedback", "--summary", "before"]);
-    ok(root, &["backup", "--to", path]);
-    let receipt = ok(empty.path(), &["restore", "--from", path]);
-    // Characterize the current reporting gap until the restore contract changes.
-    assert!(!receipt.to_string().contains("registry_only"));
-    let id = seed(root, "PRIVATE", "*", Some("csv"));
-    ok(root, &["restore", "--from", path]);
-    assert_eq!(doctor(root, true)["origins"]["orphan_origin"], 1);
-    let s = shadow(root, &["--output-target", "alpha/file"]);
-    assert_eq!(s["current"]["delivered"][0]["memory_id"], id);
-    assert_eq!(s["strict"]["delivered"], serde_json::json!([]));
 }
 
 #[path = "memory_doctor/runtime_preflight.rs"]

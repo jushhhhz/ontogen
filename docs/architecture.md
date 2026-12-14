@@ -24,7 +24,7 @@ flowchart TB
 
 | Path | Role |
 | :--- | :--- |
-| `crates/ontogen-core` | Shared Ring 0 SQLite v2 event registry, transactional migration, backup/restore, mechanical checks |
+| `crates/ontogen-core` | Shared Ring 0 SQLite v2 event registry, transactional migration, backup (restore disabled under [MEM-016](../contracts/registry/mem-016-containment.md)), mechanical checks |
 | `crates/ontogen-cli` | Unified `ontogen` binary & `verify` dispatcher (`default`, `mechanical`, `behavioral`, `local`, `hybrid`) |
 | `crates/ontogen-mcp` | Stdio MCP server + embedded MCP App Review UI |
 | `crates/ontogen-inference` | Standalone Ring 1 `llama.cpp` sidecar, `[F#:L####]` slicer, span validator, `standalone.sqlite3` |
