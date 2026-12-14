@@ -10,3 +10,5 @@
 | [Verification CLI](../contracts/verification/cli-contract.md) | `ontogen verify` subcommands & exit-code contract |
 | [Invariants](../specs/invariants.yaml) | Machine-readable project invariants |
 | [Memory integrity and recovery](../contracts/registry/memory-integrity.md) | Proposed 44H.1 contract and [acceptance matrix](../specs/memory-integrity.json) |
+| [MEM-016 Containment](../contracts/registry/mem-016-containment.md) | Active registry restore refusal contract and [spec](../specs/mem-016-containment.json) |
+| [Workspace Recovery v1](../contracts/registry/workspace-recovery-v1.md) | Coordinated snapshot & recovery package contract |

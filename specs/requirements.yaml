@@ -77,7 +77,7 @@ requirements:
     implementation_status: implemented
     verification_status: verified
     acceptance_criteria: "Single root plugin.json, zero Codex runtime dependencies, agy plugin validate --strict 0 errors/warnings."
-    verification_method: "agy plugin validate --strict + live install C:\\Users\\Jush\\.gemini\\config\\plugins\\ontogen"
+    verification_method: "agy plugin validate --strict + live install %USERPROFILE%\\.gemini\\config\\plugins\\ontogen"
 
   - id: ONT-PACKAGE-001
     title: Native Rust Ring 0 with zero Python runtime in Windows bundle
