@@ -8,6 +8,14 @@ const OPTIONS: &[&[&str]] = &[&["py", "-3"], &["python"]];
 #[cfg(not(windows))]
 const OPTIONS: &[&[&str]] = &[&["python3"], &["python"]];
 
+pub(crate) fn candidates() -> impl Iterator<Item = Command> {
+    OPTIONS.iter().map(|args| {
+        let mut cmd = Command::new(args[0]);
+        cmd.args(&args[1..]);
+        cmd
+    })
+}
+
 fn choose(options: &[&[&str]], works: impl Fn(&[&str]) -> bool) -> io::Result<Command> {
     for argv in options {
         if works(argv) {

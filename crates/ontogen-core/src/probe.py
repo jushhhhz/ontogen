@@ -15,9 +15,17 @@ sys.path.insert(0, '.')
 with contextlib.redirect_stdout(io.StringIO()):
     suite = unittest.defaultTestLoader.discover('tests')
     found = suite.countTestCases()
-    result = unittest.TestResult()
+    class Observed(unittest.TestResult):
+        def __init__(self):
+            super().__init__()
+            self.ids = []
+        def startTest(self, test):
+            self.ids.append(test.id())
+            super().startTest(test)
+    result = Observed()
     suite.run(result)
-print(json.dumps(dict(discovered=found, run=result.testsRun, skipped=len(result.skipped),
+import hashlib
+print(json.dumps(dict(test_identity=hashlib.sha256(json.dumps(result.ids).encode()).hexdigest(), discovered=found, run=result.testsRun, skipped=len(result.skipped),
     expected_failures=len(result.expectedFailures), errors=len(result.errors),
     failures=len(result.failures), passed=result.wasSuccessful())))
 """
@@ -100,7 +108,7 @@ def probe():
         if len(out['mutations']) == LIMIT:
             return dict(out, verification_confidence='inconclusive', reason='mutation_limit')
         result = execute({**files, path: changed})
-        comparable = (all(result[k] == baseline[k] for k in ('discovered','run','skipped','expected_failures'))
+        comparable = (all(result[k] == baseline[k] for k in ('test_identity','discovered','run','skipped','expected_failures'))
                       and not result['errors'])
         item['outcome'] = ('detected' if result['failures'] else 'survived') if comparable else 'inconclusive'
         out['mutations'].append(item)
@@ -110,6 +118,8 @@ def probe():
         return dict(out, verification_confidence='insufficient_evidence', reason='no_mutants_or_survivors')
     if execute(files) != baseline:
         return dict(out, verification_confidence='inconclusive', reason='unstable_control')
+    if snapshot() != files:
+        return dict(out, verification_confidence='inconclusive', reason='inputs_changed')
     return dict(out, verification_confidence='verified', reason='all_enumerated_mutations_detected')
 
 

@@ -91,7 +91,11 @@ pub fn assess_workspace(workspace_root: &Path, options: &AssessOptions) -> Resul
     let pim = build_pim(&discovery, &spec_index)?;
     let roadmap = extract_roadmap_state(&discovery.root, &spec_index)?;
     let ontogen = inspect_ontogen(&discovery.root);
-    let evidence = ontogen_core::review::inspect(&discovery.root);
+    let evidence = if discovery.languages.iter().any(|lang| lang == "Python") {
+        ontogen_core::review::inspect(&discovery.root)
+    } else {
+        serde_json::json!({"status":"not_applicable","partial":false})
+    };
     let mut raw_findings = findings::with_evidence(&discovery, &spec_index, &roadmap, &ontogen, &evidence);
 
     let spec_conflicts = meaning::conflicts(&discovery.root,&spec_index);

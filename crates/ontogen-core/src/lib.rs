@@ -7,7 +7,7 @@ pub mod review;
 pub mod recipe;
 pub mod workspace;
 
-pub const VERSION: &str = "0.5.0-dev";
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const SCHEMA_VERSION: u32 = 2;
 pub const DEFAULT_WORKFLOW: &str = "code-verification";
 pub const BASELINE_ID: &str = "baseline-v1";

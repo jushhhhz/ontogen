@@ -50,7 +50,34 @@ def tautology(node, label):
     return False
 
 partial = False
-for folder, dirs, files in os.walk(root):
+
+def scan_error(_):
+    global partial
+    partial = True
+
+def tokens(tree):
+    # Comments and literal text cannot establish use of an API.
+    names = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name):
+            value = node.id
+        elif isinstance(node, ast.Attribute):
+            value = node.attr
+        elif isinstance(node, ast.ImportFrom):
+            value = node.module or ''
+        elif isinstance(node, ast.alias):
+            value = node.name
+        elif isinstance(node, ast.arg):
+            value = node.arg
+        elif isinstance(node, (ast.Yield, ast.YieldFrom)):
+            value = 'yield'
+        else:
+            continue
+        for word in value.lower().split('.'):
+            names[word] = min(names.get(word, node.lineno), node.lineno)
+    return names
+
+for folder, dirs, files in os.walk(root, onerror=scan_error):
     dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in
                      ('target','node_modules','__pycache__','venv','build','dist')
                      and not (pathlib.Path(folder)/d).is_symlink() and not getattr(os.path,'isjunction',lambda x:False)(os.path.join(folder,d)))
@@ -128,6 +155,7 @@ for folder, dirs, files in os.walk(root):
                 for owner, banned in rules:
                     if (target==banned or target.startswith(banned+'.')) and owner not in key.lower().split('.'):
                         violations.append([rel.as_posix(),node.lineno,target,owner])
+        identifiers = tokens(tree)
         for pattern,tip in [
             (r'\b(casefold|casefolded)\b','Check Unicode collisions, display spelling and first occurrence order.'),
             (r'\b(revision|revisions|rev)\b','Check numeric ordering, tied revisions and tombstones against the adapter contract.'),
@@ -138,9 +166,9 @@ for folder, dirs, files in os.walk(root):
             spec_match=re.search(pattern,spec_text,re.I)
             if spec_match:
                 hints.setdefault(tip,['SPEC.md',spec_text.count(chr(10),0,spec_match.start())+1])
-            match=re.search(pattern,source,re.I)
-            if match:
-                hints.setdefault(tip, [rel.as_posix(),source.count(chr(10),0,match.start())+1])
+            line = min((n for word,n in identifiers.items() if re.fullmatch(pattern,word)), default=None)
+            if line is not None:
+                hints.setdefault(tip, [rel.as_posix(),line])
 # Resolve explicit submodule aliases only when the module actually exists.
 for key in sorted(graph):
     for parent, line, alias in list(locations.get((key,None),[])):
@@ -176,6 +204,8 @@ def visit(k):
         stack.pop()
         done.add(k)
 for k in sorted(graph):visit(k)
+if partial:
+    hints.clear()
 status = 'unassessed' if not count else 'no_tests' if not tests else 'smoke_only' if not assertions else 'assertions_observed'
 print(json.dumps(dict(status=status,partial=partial,test_functions=tests,assertions=assertions,
     trivial_assertions=trivial,eligible_assertions=eligible,boundary_checks=boundary,negative_checks=negative,

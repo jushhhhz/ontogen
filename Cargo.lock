@@ -442,7 +442,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "ontogen-advisor"
-version = "0.1.3"
+version = "0.2.0-rc.2"
 dependencies = [
  "chrono",
  "clap",
@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "ontogen-cli"
-version = "0.4.2"
+version = "0.5.0-rc.2"
 dependencies = [
  "clap",
  "ontogen-core",
@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "ontogen-core"
-version = "0.5.0-dev"
+version = "0.5.0-rc.2"
 dependencies = [
  "chrono",
  "globset",
@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "ontogen-inference"
-version = "0.5.0-dev"
+version = "0.5.0-rc.2"
 dependencies = [
  "chrono",
  "ontogen-core",
@@ -497,7 +497,7 @@ dependencies = [
 
 [[package]]
 name = "ontogen-mcp"
-version = "0.5.0-dev"
+version = "0.5.0-rc.2"
 dependencies = [
  "ontogen-core",
  "serde_json",

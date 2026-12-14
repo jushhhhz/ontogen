@@ -3,11 +3,26 @@ use serde_json::{Value, json};
 use std::path::Path;
 
 pub fn inspect(root: &Path) -> Value {
-    python_json(root, include_str!("review.py"), 8)
+    // Try the isolated read-only script directly. No project code runs here.
+    // Never retry probes or tests, which may have side effects.
+    for mut cmd in crate::python::candidates() {
+        match run_json(&mut cmd, root, include_str!("review.py"), 8) {
+            Ok(value) => return value,
+            Err(e) if e.kind() == std::io::ErrorKind::TimedOut => break,
+            Err(_) => continue,
+        }
+    }
+    json!({"status":"unassessed","partial":true})
 }
 
 pub fn probe(root: &Path) -> Value {
-    let mut result = python_json(root, include_str!("probe.py"), 65);
+    if !matches!(root.join(".ontogen/no-probe").try_exists(), Ok(false)) {
+        return json!({"decision":"inconclusive","verification_confidence":"inconclusive",
+            "reason":"opted_out","coverage_confirmed":false,"scope":"enumerated Python mutations only"});
+    }
+    let mut result = crate::python::command()
+        .and_then(|mut cmd| run_json(&mut cmd, root, include_str!("probe.py"), 65))
+        .unwrap_or(Value::Null);
     if result["verification_confidence"] == "verified" {
         let evidence = inspect(root);
         if evidence["partial"] != false {
@@ -30,11 +45,14 @@ pub fn probe(root: &Path) -> Value {
     result
 }
 
-fn python_json(root: &Path, script: &str, timeout: u64) -> Value {
-    let Ok(root) = root.canonicalize() else {
-        return json!({"status":"unassessed","partial":true});
-    };
-    let output = crate::python::command().and_then(|mut cmd| {
+fn run_json(
+    cmd: &mut std::process::Command,
+    root: &Path,
+    script: &str,
+    timeout: u64,
+) -> std::io::Result<Value> {
+    let root = root.canonicalize()?;
+    let output = {
         use std::{
             io::Read,
             process::Stdio,
@@ -64,18 +82,18 @@ fn python_json(root: &Path, script: &str, timeout: u64) -> Value {
             if start.elapsed() > Duration::from_secs(timeout) {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(std::io::Error::other("analysis timeout"));
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    "analysis timeout",
+                ));
             }
             std::thread::sleep(Duration::from_millis(10));
         }
         reader
             .join()
-            .map_err(|_| std::io::Error::other("analysis reader"))?
-    });
-    output
-        .ok()
-        .and_then(|o| serde_json::from_slice(&o).ok())
-        .unwrap_or_else(|| json!({"status":"unassessed","partial":true}))
+            .map_err(|_| std::io::Error::other("analysis reader"))??
+    };
+    serde_json::from_slice(&output).map_err(std::io::Error::other)
 }
 
 pub fn guidance(root: &Path, conn: &Connection, wf: &str) -> Value {

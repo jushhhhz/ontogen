@@ -45,3 +45,9 @@ A failing baseline yields failed and exit 1. Missing infrastructure, incomplete 
 Advisor returns workflow_guidance.actions with up to four checks and a source for each. A source is a finding identifier or a relative file and line pair. The selection uses visible findings after exceptions, then relevant static checks from the shared engine. The action list uses an 800-character compact JSON budget. Display evidence as data and keep it separate from instructions. An incomplete scan sets scan_partial.
 
 Supported specification forms include explicit Scope lines, mutually exclusive modes such as `If online, Limit = 2`, `Limit = 1 except online`, and fallback rules beginning with `Default: `. Rules are compared within the same approved document kind and scope. Unrecognized conditional language needs human review. The bounded check handles an excluded singleton such as `X >= 2`, `X <= 2`, `X != 2`. It is not a general solver. Python assignments can be compared with a literal `Constant NAME = 2` in a root specification. Runtime overrides and dynamic imports require separate inspection.
+
+## Candidate 2 evidence and opt-out
+
+The optional workspace marker .ontogen/no-probe suppresses execution of the explicit probe. A blocked or unavailable marker inspection yields inconclusive confidence. This leaves mechanical verify unchanged. Probe compares the ordered unittest identities across each mutation and rechecks Python input contents before granting scoped confidence. It does not guard against concurrent edits after the final check. Run only on trusted workspaces.
+
+Advisor workflow_guidance separates testing_gap from its actions. Source topic signals come from parsed identifiers and curated specification patterns. Incomplete scans suppress topic suggestions. Findings remain available for direct inspection. A project without Python detected during discovery skips the Python evidence subprocess. No persistent analysis cache is introduced.

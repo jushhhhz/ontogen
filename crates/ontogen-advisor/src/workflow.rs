@@ -19,7 +19,11 @@ pub(crate) fn plan(findings: &[Finding], evidence: &Value) -> Value {
             remaining -= cost;
         }
     };
-    let mut ranked: Vec<_> = findings.iter().collect();
+    let complete = evidence["partial"] == false;
+    let mut ranked: Vec<_> = findings
+        .iter()
+        .filter(|f| f.category != "testing")
+        .collect();
     ranked.sort_by_key(|f| match f.priority {
         Priority::P0 => 0,
         Priority::P1 => 1,
@@ -31,7 +35,6 @@ pub(crate) fn plan(findings: &[Finding], evidence: &Value) -> Value {
             "specifications" if f.finding_id.starts_with("conf-") => {
                 "Resolve conflicting constraints at the cited lines before editing."
             }
-            "testing" => "Exercise a behavioral regression against both the starter and repair.",
             "implementation" => "Check the declared constant against the source assignment.",
             "layer" | "cycle" => "Verify the dependency direction along the reported import chain.",
             _ => continue,
@@ -42,11 +45,15 @@ pub(crate) fn plan(findings: &[Finding], evidence: &Value) -> Value {
         .as_array()
         .into_iter()
         .flatten()
+        .filter(|_| complete)
         .filter_map(Value::as_str)
     {
         add(tip, evidence["check_sources"][tip].clone());
     }
-    json!({"actions":actions,"scan_partial":evidence["partial"]!=false,"coverage":"structural_only"})
+    // Preserve a testing warning in findings, without injecting the same generic
+    // reminder into every project-specific action list.
+    json!({"actions":actions,"scan_partial":!complete,"coverage":"structural_only",
+        "testing_gap":findings.iter().any(|f| f.category == "testing")})
 }
 
 #[test]
@@ -60,4 +67,10 @@ fn limit_and_deduplicate() {
     let long = "z".repeat(820);
     let huge = json!({"suggested_checks":["x"],"check_sources":{"x":[long,1]}});
     assert_eq!(plan(&[], &huge)["actions"], json!([]));
+}
+
+#[test]
+fn incomplete_scans_withhold_topic_hints() {
+    let e = json!({"partial":true,"suggested_checks":["x"],"check_sources":{"x":["a",1]}});
+    assert_eq!(plan(&[], &e)["actions"], json!([]));
 }
