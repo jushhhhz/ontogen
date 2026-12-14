@@ -44,3 +44,13 @@ Run cargo test --locked --offline -p ontogen-cli --test memory_doctor recovery::
 | Same ID, target and byte length with changed instruction | The existing shadow view stays identical. Store digest drift forces unknown history. Physical differences can also trigger this conservative result. |
 
 These checks do not certify MEM-019 or MEM-021 through MEM-027. Real generation provenance, WAL capture, dependency discovery, trusted history, staged restore, concurrent readers, crash recovery and publication receipts remain open.
+
+## 44H.3B disposable coordinated capture
+
+Run cargo test --locked --offline -p ontogen-cli --test memory_doctor recovery::snapshot. The prototype in crates/ontogen-cli/tests/memory_doctor/snapshot.rs accepts only a test-owned temporary source. It produces fixture_only packages. No CLI path invokes it.
+
+The control copies the registry, advances the source and copies standalone. Both SQLite integrity checks succeed while the oracle rejects the pair. The coordinated variant holds BEGIN IMMEDIATE reservations on registry then standalone, with zero busy wait, until the temporary manifest is sealed. Separate read-only connections feed SQLite backup. Staged images switch to DELETE journal mode. A failed second reservation unwinds the first. An injected error drops the unpublished temporary directory. The tests use a callback between images and a joined writer thread without sleeps.
+
+Capture checks the fixture's expected event boundary, row count, active ID, feedback links and externally pinned artifact digest. The independent oracle ignores the manifest and compares the staged stores against source identity pairs and two predefined outcomes. A has one active CSV memory and artifact A. B retains the retired CSV memory, adds active JSON guidance and includes artifact B. The WAL case commits fixture rows through SQLite while both connections stay open. Bare main files still show A counts. SQLite backup must recover B, even during an attempted truncating checkpoint.
+
+These checks cover a narrow MEM-021 scenario. The event count assumption holds only for these fixtures. The synthetic generation label and pinned blob do not establish production history or dependency discovery. No arbitrary file replacement, process death, sustained load, external CLI coordination or publication is certified. Keep 44H.3C isolated.

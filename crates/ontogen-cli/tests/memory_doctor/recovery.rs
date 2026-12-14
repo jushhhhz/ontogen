@@ -60,6 +60,11 @@ fn fixture(source: &Path, complete: bool) -> Package {
         fs::create_dir(root.join("artifacts")).unwrap();
         fs::write(root.join(BLOB), b"synthetic dependency").unwrap();
     }
+    seal(dir, complete, "g1", if complete { "s1" } else { "s2" })
+}
+
+fn seal(dir: TempDir, complete: bool, generation: &str, snapshot: &str) -> Package {
+    let root = dir.path();
     let items = inventory(root, complete);
     let db =
         Connection::open_with_flags(root.join(REG), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
@@ -69,7 +74,7 @@ fn fixture(source: &Path, complete: bool) -> Package {
         .unwrap();
     let manifest = json!({
         "format":1,"product":if complete {"workspace"} else {"registry_only"},
-        "workspace":"fixture-a","snapshot":if complete {"s1"}else{"s2"},"generation":"g1",
+        "workspace":"fixture-a","snapshot":snapshot,"generation":generation,
         "created_utc":"2026-12-14T00:00:00Z","registry_watermark":watermark,"memory_revision":null,
         "components":items,"dependencies":if complete {json!([{"from":MEM,"requires":BLOB}])}else{json!([])},
         "absent":[],"external":[],"excluded":if complete {json!([])}else{json!(["standalone","artifacts"])},
@@ -240,3 +245,6 @@ fn trusted_digest_does_not_permit_wrong_inventory_or_changed_instruction() {
     assert_eq!(q.review("fixture-a", Some(r)), Review::UnknownHistory);
     assert_eq!(changed, files(r));
 }
+
+#[path = "snapshot.rs"]
+mod snapshot;
