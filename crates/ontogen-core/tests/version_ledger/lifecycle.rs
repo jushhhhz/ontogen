@@ -133,9 +133,20 @@ fn transition(db: &mut Connection, d: Decision, approval: &str) -> Result<Outcom
         }
     };
     let review = matches!(d.action, Action::Retract) && next.is_none();
+    let excluded: Option<String> = if review {
+        tx.query_row(
+            "SELECT x.reason FROM exclusions x JOIN versions v ON v.predecessor=x.version
+                      WHERE v.id=?1",
+            [d.target],
+            |row| row.get(0),
+        )
+        .optional()?
+    } else {
+        None
+    };
     let receipt=json!({"operation":d.operation,"revision":revision+1,"action":d.name(),
         "target":d.target,"lineage":d.lineage,"head":next,"digest":digest,
-        "owner_review":review,"suggestion":review.then_some("keep inactive or propose a fresh scoped rule")}).to_string();
+        "owner_review":review,"external_exclusion":excluded,"suggestion":review.then_some("keep inactive or propose a fresh scoped rule")}).to_string();
     tx.execute(
         "INSERT INTO events VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
         params![
@@ -574,3 +585,6 @@ fn storage_refuses_ancestor_skip_even_without_the_transition_helper() {
     assert_eq!(history(&db), before);
     assert_eq!(events(&db), 4);
 }
+
+#[path = "witness.rs"]
+mod witness;
