@@ -363,7 +363,7 @@ mod tests {
     fn test_chat_threads_and_ui_routes() {
         use crate::standalone_db::{
             append_chat_message, create_chat_thread, delete_chat_thread, get_chat_messages,
-            list_chat_threads,
+            get_daily_usage_heatmap, list_chat_threads,
         };
         let tmp = TempDir::new().unwrap();
         let ws = tmp.path();
@@ -372,11 +372,16 @@ mod tests {
         assert_eq!(list_chat_threads(ws).unwrap().len(), 1);
 
         append_chat_message(ws, tid, "user", "hello", "chat", None).unwrap();
-        append_chat_message(ws, tid, "assistant", "hi there", "chat", None).unwrap();
+        let meta = serde_json::json!({ "usage": { "prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150 } });
+        append_chat_message(ws, tid, "assistant", "hi there", "chat", Some(&meta)).unwrap();
         let msgs = get_chat_messages(ws, tid).unwrap();
         assert_eq!(msgs.len(), 2);
         assert_eq!(msgs[0]["role"], "user");
         assert_eq!(msgs[1]["content"], "hi there");
+
+        let hm = get_daily_usage_heatmap(ws, 84).unwrap();
+        assert!(hm["today_tokens"].as_u64().unwrap() >= 150);
+        assert!(hm["today_count"].as_u64().unwrap() >= 1);
 
         delete_chat_thread(ws, tid).unwrap();
         assert_eq!(list_chat_threads(ws).unwrap().len(), 0);

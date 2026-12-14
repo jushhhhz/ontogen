@@ -585,3 +585,54 @@ pub fn delete_chat_thread(ws: &Path, thread_id: &str) -> Result<()> {
     conn.execute("DELETE FROM chat_threads WHERE id = ?1", [thread_id])?;
     Ok(())
 }
+
+pub fn get_daily_usage_heatmap(ws: &Path, days: i64) -> Result<Value> {
+    let today = Utc::now().date_naive();
+    let mut by_day: BTreeMap<String, (u64, u64)> = BTreeMap::new();
+    if let Some(conn) = open_standalone_ro(ws)? {
+        if let Ok(mut stmt) = conn.prepare(
+            "SELECT substr(created_at, 1, 10), meta_json FROM chat_messages WHERE role = 'assistant'",
+        ) {
+            if let Ok(rows) = stmt.query_map([], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
+            }) {
+                for r in rows.flatten() {
+                    let toks = r
+                        .1
+                        .as_deref()
+                        .and_then(|s| serde_json::from_str::<Value>(s).ok())
+                        .and_then(|v| v["usage"]["total_tokens"].as_u64())
+                        .unwrap_or(0);
+                    let entry = by_day.entry(r.0).or_insert((0, 0));
+                    entry.0 += 1;
+                    entry.1 += toks;
+                }
+            }
+        }
+        if let Ok(mut stmt) = conn.prepare("SELECT substr(recorded_at, 1, 10) FROM runs") {
+            if let Ok(rows) = stmt.query_map([], |r| r.get::<_, String>(0)) {
+                for r in rows.flatten() {
+                    let entry = by_day.entry(r).or_insert((0, 0));
+                    entry.0 += 1;
+                }
+            }
+        }
+    }
+
+    let mut series = Vec::with_capacity(days.max(1) as usize);
+    let mut total_tokens = 0u64;
+    for offset in (0..days.max(1)).rev() {
+        let d = (today - chrono::Duration::days(offset)).format("%Y-%m-%d").to_string();
+        let (count, tokens) = by_day.get(&d).copied().unwrap_or((0, 0));
+        total_tokens += tokens;
+        series.push(json!({ "date": d, "count": count, "tokens": tokens }));
+    }
+    let today_key = today.format("%Y-%m-%d").to_string();
+    let (today_count, today_tokens) = by_day.get(&today_key).copied().unwrap_or((0, 0));
+    Ok(json!({
+        "days": series,
+        "today_count": today_count,
+        "today_tokens": today_tokens,
+        "total_tokens": total_tokens,
+    }))
+}

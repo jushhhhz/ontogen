@@ -83,6 +83,17 @@
   .verdict.insufficient_evidence { background: var(--amber-bg); color: var(--amber); }
   .verdict.contradicted { background: var(--red-bg); color: var(--red); }
   .msg-actions { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tok-pill { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .heatmap-grid { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; gap: 3px; padding: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); width: max-content; }
+  .hm-cell { width: 11px; height: 11px; border-radius: 2px; background: var(--surface-2); }
+  .hm-cell.lvl-1 { background: #0e4429; }
+  .hm-cell.lvl-2 { background: #006d32; }
+  .hm-cell.lvl-3 { background: #26a641; }
+  .hm-cell.lvl-4 { background: #39d353; }
+  [data-theme="light"] .hm-cell.lvl-1 { background: #9be9a8; }
+  [data-theme="light"] .hm-cell.lvl-2 { background: #40c463; }
+  [data-theme="light"] .hm-cell.lvl-3 { background: #30a14e; }
+  [data-theme="light"] .hm-cell.lvl-4 { background: #216e39; }
   .composer-wrap { border-top: 1px solid var(--border); background: var(--surface); padding: 12px 18px; }
   .composer-inner { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
   .verify-drawer { border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--bg); display: none; flex-direction: column; gap: 8px; }
@@ -118,6 +129,11 @@
       <div>
         <div class="sec-title">Conversations <button class="sm" id="newChatBtn">+ New</button></div>
         <div class="list" id="threadList"></div>
+      </div>
+
+      <div>
+        <div class="sec-title">Daily Usage <span id="todayTok" style="font-family:var(--mono);">0 tok</span></div>
+        <div class="heatmap-grid" id="heatmapGrid"></div>
       </div>
 
       <div>
@@ -218,6 +234,7 @@ async function refreshState() {
 
   renderThreads();
   renderMemories();
+  renderHeatmap(s.usage_heatmap);
   if (!state.activeThreadId && state.threads.length > 0) {
     await selectThread(state.threads[0].id);
   }
@@ -235,6 +252,20 @@ function renderThreads() {
       selectThread(t.id);
     };
     el.appendChild(d);
+  });
+}
+
+function renderHeatmap(hm) {
+  const grid = $("heatmapGrid");
+  grid.innerHTML = "";
+  if (!hm || !hm.days) return;
+  $("todayTok").textContent = `Today: ${hm.today_tokens || 0} tok`;
+  hm.days.forEach((d) => {
+    const c = document.createElement("div");
+    const lvl = d.count === 0 ? 0 : d.count === 1 ? 1 : d.count <= 3 ? 2 : d.count <= 6 ? 3 : 4;
+    c.className = "hm-cell" + (lvl ? ` lvl-${lvl}` : "");
+    c.title = `${d.date}: ${d.count} turns · ${d.tokens} tok`;
+    grid.appendChild(c);
   });
 }
 
@@ -320,6 +351,13 @@ function appendMsgEl(m) {
     teachBtn.textContent = "Correct & Teach";
     teachBtn.onclick = () => promptTeach(runId);
     act.appendChild(teachBtn);
+    const tokSpan = document.createElement("span");
+    tokSpan.className = "tok-pill";
+    if (m.meta && m.meta.usage) {
+      const u = m.meta.usage;
+      tokSpan.textContent = `${u.prompt_tokens} in · ${u.completion_tokens} out · ${u.total_tokens} tok${u.estimated ? " (est)" : ""}`;
+    }
+    act.appendChild(tokSpan);
     d.appendChild(act);
   }
   box.appendChild(d);
@@ -381,6 +419,12 @@ async function sendChat() {
         if (payload === "[DONE]") continue;
         try {
           const j = JSON.parse(payload);
+          if (j.ontogen_usage) {
+            const u = j.ontogen_usage;
+            const tp = asstEl.querySelector(".tok-pill");
+            if (tp) tp.textContent = `${u.prompt_tokens} in · ${u.completion_tokens} out · ${u.total_tokens} tok${u.estimated ? " (est)" : ""}`;
+            continue;
+          }
           const tok = j.choices?.[0]?.delta?.content || "";
           if (tok) {
             full += tok;

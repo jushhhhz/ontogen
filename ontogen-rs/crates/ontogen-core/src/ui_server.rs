@@ -14,7 +14,8 @@ use crate::error::{OntogenError, Result};
 use crate::sidecar::{find_sidecar_asset, resolve_profile_model, sidecar_bin_rel};
 use crate::standalone_db::{
     append_chat_message, cmd_memory_list, cmd_memory_retire, cmd_remember, create_chat_thread,
-    delete_chat_thread, get_chat_messages, list_chat_threads, select_active_memories,
+    delete_chat_thread, get_chat_messages, get_daily_usage_heatmap, list_chat_threads,
+    select_active_memories,
 };
 use crate::verify::cmd_verify;
 use crate::{DEFAULT_WORKFLOW, VERSION};
@@ -208,6 +209,8 @@ fn build_state_json(st: &UiAppState) -> Value {
         },
         "memories": memories,
         "threads": threads,
+        "usage_heatmap": get_daily_usage_heatmap(&st.workspace, 84)
+            .unwrap_or_else(|_| json!({"days":[],"today_count":0,"today_tokens":0,"total_tokens":0})),
     })
 }
 
@@ -249,6 +252,7 @@ fn handle_chat_sse(mut client: TcpStream, shared: Arc<Mutex<UiAppState>>, body: 
         "model": model_name,
         "messages": msgs,
         "stream": true,
+        "stream_options": { "include_usage": true },
         "max_tokens": 512,
         "temperature": 0.2,
     })
@@ -283,6 +287,9 @@ fn handle_chat_sse(mut client: TcpStream, shared: Arc<Mutex<UiAppState>>, body: 
     }
 
     let mut full_reply = String::new();
+    let mut prompt_tokens: Option<u64> = None;
+    let mut completion_tokens: Option<u64> = None;
+    let mut total_tokens: Option<u64> = None;
     while reader.read_line(&mut line).unwrap_or(0) > 0 {
         let trimmed = line.trim();
         if trimmed.starts_with("data: ") {
@@ -292,16 +299,39 @@ fn handle_chat_sse(mut client: TcpStream, shared: Arc<Mutex<UiAppState>>, body: 
                     if let Some(tok) = v["choices"][0]["delta"]["content"].as_str() {
                         full_reply.push_str(tok);
                     }
+                    if let Some(p) = v["usage"]["prompt_tokens"].as_u64().or_else(|| v["timings"]["prompt_n"].as_u64()) {
+                        prompt_tokens = Some(p);
+                    }
+                    if let Some(c) = v["usage"]["completion_tokens"].as_u64().or_else(|| v["timings"]["predicted_n"].as_u64()) {
+                        completion_tokens = Some(c);
+                    }
+                    if let Some(t) = v["usage"]["total_tokens"].as_u64() {
+                        total_tokens = Some(t);
+                    }
                 }
+                let _ = client.write_all(format!("{trimmed}\n\n").as_bytes());
+                let _ = client.flush();
             }
-            let _ = client.write_all(format!("{trimmed}\n\n").as_bytes());
-            let _ = client.flush();
         }
         line.clear();
     }
 
+    let estimated = prompt_tokens.is_none() || completion_tokens.is_none();
+    let p_tok = prompt_tokens.unwrap_or_else(|| (req_body.len() as u64 / 4).max(1));
+    let c_tok = completion_tokens.unwrap_or_else(|| (full_reply.len() as u64 / 4).max(1));
+    let t_tok = total_tokens.unwrap_or(p_tok + c_tok);
+    let usage_obj = json!({
+        "prompt_tokens": p_tok,
+        "completion_tokens": c_tok,
+        "total_tokens": t_tok,
+        "estimated": estimated,
+    });
+    let _ = client.write_all(format!("data: {}\n\ndata: [DONE]\n\n", json!({ "ontogen_usage": usage_obj })).as_bytes());
+    let _ = client.flush();
+
     if !full_reply.is_empty() {
-        let _ = append_chat_message(&ws, &thread_id, "assistant", &full_reply, "chat", None);
+        let meta = json!({ "usage": usage_obj });
+        let _ = append_chat_message(&ws, &thread_id, "assistant", &full_reply, "chat", Some(&meta));
     }
     let mut st = shared.lock().unwrap();
     st.sidecar.turns += 1;
