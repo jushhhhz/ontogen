@@ -10,6 +10,12 @@ Coding agents repeat the same mistakes across sessions. Piling more prose into p
 
 Pull requests and issues are welcome.
 
+## How Each Product Works
+
+- **Ontogen Plugin (`ontogen-cli` + `ontogen-mcp`):** Runs inside your IDE as a single native binary and stdio MCP server. When a mistake happens, you record it as a scoped verification recipe, run deterministic mechanical checks (`command` + `forbid_regex`) alongside behavioral rubrics via `ontogen verify`, and review diffs, 15-item conciseness metrics, and paired evaluations in the embedded MCP App UI (`ui://ontogen/review.html`) before approving or rolling back.
+- **Ontogen Advisor (`ontogen-advisor`):** Acts as an independent engineering critic via `/advisor`. It scans your repository, indexes specifications and roadmaps, checks for drift using working-content SHA-256 fingerprints (`coverage_mode: structural_only`), and structures every review into four modes: **Auditor**, **Critic**, **Architect**, and **Mentor**.
+- **Ontogen AI (`ontogen-inference`):** Pairs the shared SQLite v2 registry with a local, offline `llama.cpp` AVX2 sidecar (Ring 1) and frozen `Qwen2.5-Coder-1.5B-Instruct Q4_K_M` weights. Before inference, it takes a `<5 ms` read-only SQLite snapshot, slices context deterministically with `[F#:L####]` line tags, and enforces GBNF-constrained JSON output where every cited line range is validated against the exact source excerpt.
+
 ## Install
 
 ### Ontogen Plugin (Windows x64 — `v0.4.2`)
