@@ -100,7 +100,10 @@ pub fn cmd_verify(
     } else {
         memories
             .iter()
-            .map(|m| format!("- [{}] {}", m.id, m.instruction))
+            .map(|m| match (&m.decision_key, &m.decision_value) {
+                (Some(key), Some(value)) => format!("- [{}] {key}: {value}", m.id),
+                _ => format!("- [{}] {}", m.id, m.instruction),
+            })
             .collect::<Vec<_>>()
             .join("\n")
     };

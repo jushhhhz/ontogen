@@ -209,6 +209,10 @@ enum Commands {
         applies_to: Vec<String>,
         #[arg(long)]
         family: Option<String>,
+        #[arg(long, requires = "decision_value", value_parser = ["export-format"])]
+        decision_key: Option<String>,
+        #[arg(long, requires = "decision_key", value_parser = ["csv", "json"])]
+        decision_value: Option<String>,
         #[arg(long)]
         operation_id: Option<String>,
     },
@@ -550,7 +554,7 @@ fn run(cli: Cli) -> Result<Value> {
         Commands::Init { preset, export } => cmd_init(&workspace, &preset, export),
         Commands::SuggestGlobs => cmd_suggest_globs(&workspace),
         Commands::Hook { .. } => unreachable!(),
-        Commands::Remember { correction_id, instruction, workflow, applies_to, family, operation_id } => {
+        Commands::Remember { correction_id, instruction, workflow, applies_to, family, decision_key, decision_value, operation_id } => {
             cmd_remember(
                 &workspace,
                 &correction_id,
@@ -558,6 +562,7 @@ fn run(cli: Cli) -> Result<Value> {
                 &workflow,
                 &applies_to,
                 family.as_deref(),
+                decision_key.as_deref().zip(decision_value.as_deref()),
                 operation_id.as_deref(),
             )
         }

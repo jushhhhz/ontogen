@@ -14,7 +14,7 @@ use ontogen_core::db::{get_event, open_ro};
 use ontogen_core::error::{OntogenError, Result};
 use ontogen_core::workspace::{path_matches_any, required_text, validate_operation_id, validate_workflow};
 
-pub const STANDALONE_SCHEMA_VERSION: u32 = 1;
+pub const STANDALONE_SCHEMA_VERSION: u32 = 2;
 
 fn standalone_db_path(workspace: &Path) -> PathBuf {
     workspace.join(".ontogen").join("standalone.sqlite3")
@@ -28,7 +28,8 @@ pub fn ensure_standalone_schema(db: &Connection) -> Result<()> {
         )));
     }
     db.execute_batch(
-        "CREATE TABLE IF NOT EXISTS runs (
+        "BEGIN IMMEDIATE;
+        CREATE TABLE IF NOT EXISTS runs (
             id TEXT PRIMARY KEY,
             recorded_at TEXT NOT NULL,
             workflow TEXT NOT NULL,
@@ -68,7 +69,13 @@ pub fn ensure_standalone_schema(db: &Connection) -> Result<()> {
             bytes INTEGER NOT NULL,
             registered_at TEXT NOT NULL
         );
-        PRAGMA user_version = 1;",
+        CREATE TABLE IF NOT EXISTS memory_decisions (
+            memory_id TEXT PRIMARY KEY REFERENCES memories(id),
+            decision_key TEXT NOT NULL CHECK (decision_key = 'export-format'),
+            decision_value TEXT NOT NULL CHECK (decision_value IN ('csv', 'json'))
+        );
+        PRAGMA user_version = 2;
+        COMMIT;",
     )?;
     Ok(())
 }
@@ -99,6 +106,11 @@ pub fn open_standalone_ro(workspace: &Path) -> Result<Option<Connection>> {
         )));
     }
     Ok(Some(conn))
+}
+
+fn has_memory_decisions(db: &Connection) -> Result<bool> {
+    let version: u32 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    Ok(version >= 2)
 }
 
 pub fn write_blob(workspace: &Path, bytes: &[u8]) -> Result<String> {
@@ -216,12 +228,16 @@ pub fn cmd_remember(
     workflow: &str,
     applies_to: &[String],
     incident_family_id: Option<&str>,
+    decision: Option<(&str, &str)>,
     operation_id: Option<&str>,
 ) -> Result<Value> {
     validate_operation_id(operation_id)?;
     let wf = validate_workflow(workflow)?;
     let instr = required_text(instruction, "Memory instruction", 2000)?;
     let family = incident_family_id.unwrap_or(correction_id);
+    if decision.is_some_and(|(key, value)| key != "export-format" || !matches!(value, "csv" | "json")) {
+        return Err(OntogenError::new("Supported memory decision: export-format with csv or json."));
+    }
     let reg_path = workspace.join(".ontogen").join("registry.sqlite3");
     if !reg_path.exists() {
         return Err(OntogenError::new(format!(
@@ -234,16 +250,22 @@ pub fn cmd_remember(
     }
 
     let db = open_standalone_rw(workspace)?;
+    let tx = rusqlite::Transaction::new_unchecked(&db, rusqlite::TransactionBehavior::Immediate)?;
     if let Some(op_id) = operation_id {
-        let existing: Option<(String, String, String, String, String, String)> = db
+        let existing = tx
             .query_row(
-                "SELECT id, recorded_at, workflow, scope_globs_json, incident_family_id, instruction
-                 FROM memories WHERE operation_id = ?1",
+                "SELECT id, recorded_at, workflow, scope_globs_json, incident_family_id, instruction,
+                        source_correction_id, status, decision_key, decision_value
+                 FROM memories LEFT JOIN memory_decisions ON memory_id = id WHERE operation_id = ?1",
                 [op_id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+                |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?, r.get::<_, String>(5)?, r.get::<_, String>(6)?, r.get::<_, String>(7)?,
+                         r.get::<_, Option<String>>(8)?, r.get::<_, Option<String>>(9)?)),
             )
             .optional()?;
-        if let Some((id, recorded_at, e_wf, scope_json, fam, e_instr)) = existing {
+        if let Some((id, recorded_at, e_wf, scope_json, fam, e_instr, source_id, status, key, value)) = existing {
+            if key.as_deref().zip(value.as_deref()) != decision {
+                return Err(OntogenError::new("Memory operation ID already recorded with a different decision."));
+            }
             let scopes: Value = serde_json::from_str(&scope_json)?;
             return Ok(json!({
                 "id": id,
@@ -251,9 +273,11 @@ pub fn cmd_remember(
                 "workflow": e_wf,
                 "applies_to": scopes,
                 "incident_family_id": fam,
-                "source_correction_id": correction_id,
+                "source_correction_id": source_id,
                 "instruction": e_instr,
-                "status": "active",
+                "status": status,
+                "decision_key": key,
+                "decision_value": value,
                 "idempotent_replay": true,
             }));
         }
@@ -267,7 +291,7 @@ pub fn cmd_remember(
     let mem_id = format!("mem-{}", &Uuid::new_v4().simple().to_string()[..12]);
     let now = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, false);
     let scope_json = serde_json::to_string(&norm_applies)?;
-    db.execute(
+    tx.execute(
         "INSERT INTO memories (
             id, recorded_at, workflow, scope_globs_json, incident_family_id,
             source_correction_id, instruction, status, operation_id
@@ -284,8 +308,18 @@ pub fn cmd_remember(
         ],
     )?;
 
+    if let Some((key, value)) = decision {
+        tx.execute(
+            "INSERT INTO memory_decisions (memory_id, decision_key, decision_value) VALUES (?1, ?2, ?3)",
+            rusqlite::params![mem_id, key, value],
+        )?;
+    }
+    tx.commit()?;
+
     Ok(json!({
         "id": mem_id,
+        "decision_key": decision.map(|(key, _)| key),
+        "decision_value": decision.map(|(_, value)| value),
         "recorded_at": now,
         "workflow": wf,
         "applies_to": norm_applies,
@@ -307,11 +341,14 @@ pub fn cmd_memory_list(
     let Some(db) = open_standalone_ro(workspace)? else {
         return Ok(json!({ "memories": [], "count": 0 }));
     };
-    let mut stmt = db.prepare(
-        "SELECT id, recorded_at, workflow, scope_globs_json, incident_family_id,
-                source_correction_id, instruction, status, retired_at, retired_reason
-         FROM memories ORDER BY rowid DESC",
-    )?;
+    let columns = "id, recorded_at, workflow, scope_globs_json, incident_family_id,
+                   source_correction_id, instruction, status, retired_at, retired_reason";
+    let source = if has_memory_decisions(&db)? {
+        "decision_key, decision_value FROM memories LEFT JOIN memory_decisions ON memory_id = id"
+    } else {
+        "NULL, NULL FROM memories"
+    };
+    let mut stmt = db.prepare(&format!("SELECT {columns}, {source} ORDER BY memories.rowid DESC"))?;
     let mut rows = stmt.query([])?;
     let mut out = Vec::new();
     while let Some(r) = rows.next()? {
@@ -337,6 +374,8 @@ pub fn cmd_memory_list(
             "status": status,
             "retired_at": r.get::<_, Option<String>>(8)?,
             "retired_reason": r.get::<_, Option<String>>(9)?,
+            "decision_key": r.get::<_, Option<String>>(10)?,
+            "decision_value": r.get::<_, Option<String>>(11)?,
         }));
     }
     let count = out.len();
@@ -380,6 +419,21 @@ pub struct SelectedMemory {
     pub id: String,
     pub instruction: String,
     pub incident_family_id: String,
+    pub decision_key: Option<String>,
+    pub decision_value: Option<String>,
+}
+
+impl SelectedMemory {
+    fn group(&self) -> (bool, &str) {
+        match self.decision_key.as_deref() {
+            Some(key) => (true, key),
+            None => (false, &self.incident_family_id),
+        }
+    }
+
+    fn comparison_value(&self) -> &str {
+        self.decision_value.as_deref().unwrap_or(&self.instruction)
+    }
 }
 
 pub fn select_active_memories(
@@ -395,10 +449,15 @@ pub fn select_active_memories(
         }
         return Ok((Vec::new(), Vec::new()));
     };
-    let mut stmt = db.prepare(
-        "SELECT id, scope_globs_json, incident_family_id, instruction
-         FROM memories WHERE workflow = ?1 AND status = 'active' ORDER BY rowid ASC",
-    )?;
+    let source = if has_memory_decisions(&db)? {
+        "decision_key, decision_value FROM memories LEFT JOIN memory_decisions ON memory_id = id"
+    } else {
+        "NULL, NULL FROM memories"
+    };
+    let mut stmt = db.prepare(&format!(
+        "SELECT id, scope_globs_json, incident_family_id, instruction, {source}
+         WHERE workflow = ?1 AND status = 'active' ORDER BY memories.rowid ASC"
+    ))?;
     let mut rows = stmt.query([workflow])?;
     let mut selected = Vec::new();
 
@@ -420,43 +479,50 @@ pub fn select_active_memories(
             id,
             instruction,
             incident_family_id: family,
+            decision_key: r.get(4)?,
+            decision_value: r.get(5)?,
         });
     }
 
-    let override_family = match memory_override {
+    let override_group = match memory_override {
         Some(id) => Some(
             selected.iter().find(|memory| memory.id == id)
                 .ok_or_else(|| OntogenError::new("Memory override must name an active, applicable memory."))?
-                .incident_family_id.clone(),
+                .group(),
         ),
         None => None,
     };
 
     // Detect potential conflicts before applying the context budget.
-    let mut families: BTreeMap<&str, Vec<&SelectedMemory>> = BTreeMap::new();
+    let mut groups: BTreeMap<(bool, &str), Vec<&SelectedMemory>> = BTreeMap::new();
     for memory in &selected {
-        families.entry(&memory.incident_family_id).or_default().push(memory);
+        groups.entry(memory.group()).or_default().push(memory);
     }
-    let conflicts: Vec<Value> = families.iter()
-        .filter(|(_, memories)| memories.iter().any(|memory| memory.instruction != memories[0].instruction))
-        .map(|(family, memories)| {
-            let chosen = memory_override.filter(|id| memories.iter().any(|memory| memory.id == *id));
-            json!({
-                "incident_family_id": family,
-                "memory_ids": memories.iter().map(|memory| &memory.id).collect::<Vec<_>>(),
-                "alternatives": memories.iter().map(|memory| json!({
-                    "id": memory.id,
-                    "instruction": memory.instruction,
-                })).collect::<Vec<_>>(),
-                "selected_for_task": chosen,
-                "suggested_compromise": "Continue checks that all alternatives permit. Defer the disputed decision and ask the owner to choose a memory for this task.",
-            })
-        })
-        .collect();
-    let unresolved: std::collections::BTreeSet<String> = conflicts.iter()
-        .filter(|conflict| conflict["selected_for_task"].is_null())
-        .filter_map(|conflict| conflict["incident_family_id"].as_str().map(str::to_owned))
-        .collect();
+    let mut withheld = std::collections::BTreeSet::new();
+    let mut conflicts = Vec::new();
+    for ((keyed, group), memories) in groups {
+        if !memories.iter().any(|memory| memory.comparison_value() != memories[0].comparison_value()) {
+            continue;
+        }
+        let chosen = memory_override.filter(|id| memories.iter().any(|memory| memory.id == *id));
+        if chosen.is_none() {
+            withheld.insert((keyed, group));
+        }
+        conflicts.push(json!({
+            "incident_family_id": (!keyed).then_some(group),
+            "decision_key": keyed.then_some(group),
+            "memory_ids": memories.iter().map(|memory| &memory.id).collect::<Vec<_>>(),
+            "alternatives": memories.iter().map(|memory| {
+                let mut alternative = json!({"id": memory.id, "instruction": memory.instruction});
+                if keyed {
+                    alternative["decision_value"] = json!(memory.decision_value);
+                }
+                alternative
+            }).collect::<Vec<_>>(),
+            "selected_for_task": chosen,
+            "suggested_compromise": "Continue checks that all alternatives permit. Defer the disputed decision and ask the owner to choose a memory for this task.",
+        }));
+    }
 
     let mut context = Vec::new();
     let mut total_chars = selected.iter()
@@ -465,19 +531,19 @@ pub fn select_active_memories(
     if total_chars > max_chars {
         return Err(OntogenError::new("Memory override exceeds the context budget."));
     }
-    for memory in selected {
-        if override_family.as_deref() == Some(memory.incident_family_id.as_str()) {
+    for memory in &selected {
+        if override_group == Some(memory.group()) {
             if memory_override == Some(memory.id.as_str()) {
-                context.push(memory);
+                context.push(memory.clone());
             }
             continue;
         }
-        if unresolved.contains(&memory.incident_family_id) {
+        if withheld.contains(&memory.group()) {
             continue;
         }
         if total_chars + memory.instruction.len() <= max_chars {
             total_chars += memory.instruction.len();
-            context.push(memory);
+            context.push(memory.clone());
         }
     }
 
