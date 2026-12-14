@@ -4,6 +4,10 @@ All notable changes to the **Ontogen** monorepo (`ontogen-core`, `ontogen-infere
 
 ## [Unreleased]
 
+- Ontogen adds [verification confidence](contracts/verification/cli-contract.md) and Python assertion signals to mechanical reports. Existing decisions and schema v2 are preserved.
+- Advisor checks scoped requirements for conflicting bounds, equality and exclusions within and across documents. For example, Latency <= 2 s conflicts with Latency > 2000 ms. Supported units include ms, s, min, h, decimal bytes and binary bytes through GiB. Review ambiguous wording and floating-point conversions manually.
+- Release rehearsal used local Windows debug binaries. Before tagging, validate both optimized distributions, repeat timing checks and smoke-test loading in Codex. Preserve both prior plugin directories for restoration. Restoring binaries requires no workflow rollback or registry migration.
+
 ## [advisor-v0.1.2] - 2026-12-14
 
 ### Added
