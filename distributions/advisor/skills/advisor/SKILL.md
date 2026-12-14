@@ -1,9 +1,6 @@
 ---
 name: advisor
-description: >-
-  Use when the user invokes /advisor or asks for an independent engineering review,
-  specification alignment check, Vision Guard audit, roadmap progress check, or
-  project-local checkpoint.
+description: Review project evidence, risks, roadmap and research with Ontogen Advisor. Use for /advisor or an independent engineering review.
 ---
 
 # Ontogen Advisor (`/advisor`)
@@ -42,3 +39,8 @@ After the change use the active mechanical recipe when authorized, then recheck 
 ## Evidence scope for coordinated checks
 
 Inspect workflow_guidance.testing_gap separately from project-specific actions. Empty actions can mean no supported topic. If scan_partial is true, investigate the missing evidence before relying on any check. The optional .ontogen/no-probe file disables the mutation probe. It does not disable verification or ordinary tests. Verify remains mechanical. Use only the enumerated mutation outcomes for confidence and rerun after edits.
+
+## Research and mentor
+- `/advisor research` runs the read-only assessment and reviews the experimental question, controls, confounds, metrics and next test. Separate verified evidence from hypotheses.
+- `/advisor mentor` runs the read-only assessment and explains one consequential engineering decision in plain language. Give a concrete check the owner can reproduce.
+- Both are skill-level modes. Call the existing CLI with `assess --json` for either one.

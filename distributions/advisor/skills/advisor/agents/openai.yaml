@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ontogen Advisor"
+  short_description: "Review project evidence, risks and roadmap"
+  default_prompt: "Use $advisor to review this project and prioritize the next step."
+  icon_small: "./agents/advisor.png"
