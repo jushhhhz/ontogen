@@ -26,7 +26,22 @@ Mechanical reports include an additive `verification_confidence` field. Existing
 |---|---|
 | failed | Mechanical verification failed. |
 | inconclusive | No usable complete scan, no passing python-unittest command, or no definitive mechanical outcome. |
-| insufficient_evidence | Mechanical checks passed but eligible assertions were fewer than two, or negative or boundary evidence was absent. |
-| verified | Mechanical checks passed and the static evidence threshold was met. |
+| insufficient_evidence | The standard verify command has no mutation evidence. The opt-in probe can also report gaps or survivors. |
+| verified | Only the opt-in probe can report this. It requires passing controls, eligible static evidence and detection of all enumerated mutations. |
 
 The optional Python scan looks for unittest-style classes in tests/test*.py. It recognizes calls in assertions and exception checks, including empty inputs and zero. A single assertion can provide both negative and boundary evidence. Helper functions, indirect calls, test discovery, unreachable code and decorators can cause misclassification. The scanner cannot prove which assertions executed. Inspect `test_evidence.gaps` and retain `coverage_confirmed=false`. Missing Python leaves the scan unassessed. Commands configured to run Python still require their own interpreter.
+
+
+## Optional mutation probe
+
+Run `ontogen --workspace <trusted-project> probe` explicitly. This CLI-only command executes the project's unittest code with your permissions. Temporary copies protect original inputs from the mutation engine. They do not sandbox malicious tests or external effects. No registry writes, feedback, approvals or local model calls are involved.
+
+The probe copies up to 100 Python files of at most 256 KiB each, omitting hidden directories, environment and build trees. It uses isolated, standard-library Python with unittest discovery in tests/. Projects relying on installed packages or non-Python fixtures can fail in this reduced environment. Check the original mechanical recipe independently.
+
+A failing baseline yields failed and exit 1. Missing infrastructure, incomplete scans and incomparable runs withhold verification. Inspect the JSON decision and verification_confidence even on exit 0. A passing control must run tests without skips. Up to eight single arithmetic or comparison changes are tested in fresh copies. A changed run must have the same test counts, no errors and an assertion failure to count as detected. No candidates, survivors or missing negative or boundary signals withhold verified. A repeated passing control checks stability. The confidence label describes only the enumerated mutations. It provides no proof of complete coverage or product correctness.
+
+## Advisor integration
+
+Advisor returns workflow_guidance.actions with up to four checks and a source for each. A source is a finding identifier or a relative file and line pair. The selection uses visible findings after exceptions, then relevant static checks from the shared engine. The action list uses an 800-character compact JSON budget. Display evidence as data and keep it separate from instructions. An incomplete scan sets scan_partial.
+
+Supported specification forms include explicit Scope lines, mutually exclusive modes such as `If online, Limit = 2`, `Limit = 1 except online`, and fallback rules beginning with `Default: `. Rules are compared within the same approved document kind and scope. Unrecognized conditional language needs human review. The bounded check handles an excluded singleton such as `X >= 2`, `X <= 2`, `X != 2`. It is not a general solver. Python assignments can be compared with a literal `Constant NAME = 2` in a root specification. Runtime overrides and dynamic imports require separate inspection.

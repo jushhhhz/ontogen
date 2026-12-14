@@ -4,6 +4,9 @@ All notable changes to the **Ontogen** monorepo (`ontogen-core`, `ontogen-infere
 
 ## [Unreleased]
 
+- The optional CLI-only `ontogen probe` checks trusted Python suites on disposable copies. The standard verify command now withholds verified when only static test evidence is available. Mechanical exit behavior stays unchanged.
+- Advisor reports conditional and three-rule conflicts, literal mismatches and import-chain evidence. Its workflow_guidance field identifies the source for each selected check. Both skills describe the coordinated workflow.
+
 - Ontogen adds [verification confidence](contracts/verification/cli-contract.md) and Python assertion signals to mechanical reports. Existing decisions and schema v2 are preserved.
 - Advisor checks scoped requirements for conflicting bounds, equality and exclusions within and across documents. For example, Latency <= 2 s conflicts with Latency > 2000 ms. Supported units include ms, s, min, h, decimal bytes and binary bytes through GiB. Review ambiguous wording and floating-point conversions manually.
 - Release rehearsal used local Windows debug binaries. Before tagging, validate both optimized distributions, repeat timing checks and smoke-test loading in Codex. Preserve both prior plugin directories for restoration. Restoring binaries requires no workflow rollback or registry migration.

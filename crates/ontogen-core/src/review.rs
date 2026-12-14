@@ -8,6 +8,20 @@ pub fn inspect(root: &Path) -> Value {
 
 pub fn probe(root: &Path) -> Value {
     let mut result = python_json(root, include_str!("probe.py"), 65);
+    if result["verification_confidence"] == "verified" {
+        let evidence = inspect(root);
+        if evidence["partial"] != false {
+            result["verification_confidence"] = json!("inconclusive");
+            result["reason"] = json!("incomplete_scan");
+        } else if evidence["eligible_assertions"].as_u64().unwrap_or(0) < 2
+            || evidence["negative_checks"].as_u64().unwrap_or(0) == 0
+            || evidence["boundary_checks"].as_u64().unwrap_or(0) == 0
+        {
+            result["verification_confidence"] = json!("insufficient_evidence");
+            result["reason"] = json!("missing_static_signals");
+        }
+        result["gaps"] = evidence["gaps"].clone();
+    }
     if result.get("decision").is_none() {
         return json!({"decision":"inconclusive","verification_confidence":"inconclusive","reason":"probe_unavailable"});
     }
@@ -84,9 +98,9 @@ pub fn guidance(root: &Path, conn: &Connection, wf: &str) -> Value {
             } else if tip.contains("iterator") {
                 ["iterator", "empty", "last", "endpoint"]
             } else if tip.contains("Unicode") {
-                ["unicode","casefold","collision","spelling"]
+                ["unicode", "casefold", "collision", "spelling"]
             } else if tip.contains("tombstones") {
-                ["revision","ordering","tombstone","tie"]
+                ["revision", "ordering", "tombstone", "tie"]
             } else {
                 ["path", "root", "separator", "slash"]
             };
@@ -106,7 +120,9 @@ pub fn guidance(root: &Path, conn: &Connection, wf: &str) -> Value {
             .collect::<Vec<_>>()
     );
     evidence["execution_evidence"] = json!("not_measured");
-    evidence["next_step"] = json!("Inspect gaps. For trusted stdlib Python projects run ontogen probe to measure mutation detection.");
+    evidence["next_step"] = json!(
+        "Inspect gaps. For trusted stdlib Python projects run ontogen probe to measure mutation detection."
+    );
     evidence["coverage_confirmed"] = json!(false);
     evidence
 }

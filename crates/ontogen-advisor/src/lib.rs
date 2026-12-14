@@ -1,4 +1,5 @@
 mod meaning;
+mod workflow;
 pub mod audit;
 pub mod changelog;
 pub mod checkpoint;
@@ -22,7 +23,7 @@ use thiserror::Error;
 use crate::audit::{AuditDepth, AuditSchedulingPolicy};
 use crate::checkpoint::{CheckpointRecord, write_checkpoint_bundle};
 use crate::discovery::{ProjectDiscovery, discover_project_with_config};
-use crate::findings::{EvidenceState, Finding, FindingStatus, Priority, evaluate_adv1_findings};
+use crate::findings::{EvidenceState, Finding, FindingStatus, Priority};
 use crate::governance::{
     SpecConflict, apply_exceptions, load_advisor_config, load_exceptions,
 };
@@ -78,6 +79,8 @@ pub struct AssessmentBundle {
     pub checkpoint: CheckpointRecord,
     pub spec_conflicts: Vec<SpecConflict>,
     pub suppressed_by_exceptions: usize,
+    #[serde(default)]
+    pub workflow_guidance: serde_json::Value,
 }
 
 /// Run a read-only assessment of `workspace_root`, optionally persisting `.advisor/` state.
@@ -88,7 +91,8 @@ pub fn assess_workspace(workspace_root: &Path, options: &AssessOptions) -> Resul
     let pim = build_pim(&discovery, &spec_index)?;
     let roadmap = extract_roadmap_state(&discovery.root, &spec_index)?;
     let ontogen = inspect_ontogen(&discovery.root);
-    let mut raw_findings = evaluate_adv1_findings(&discovery, &spec_index, &roadmap, &ontogen);
+    let evidence = ontogen_core::review::inspect(&discovery.root);
+    let mut raw_findings = findings::with_evidence(&discovery, &spec_index, &roadmap, &ontogen, &evidence);
 
     let spec_conflicts = meaning::conflicts(&discovery.root,&spec_index);
     for c in &spec_conflicts {
@@ -189,6 +193,7 @@ pub fn assess_workspace(workspace_root: &Path, options: &AssessOptions) -> Resul
         spec_index,
         pim,
         roadmap,
+        workflow_guidance: workflow::plan(&findings, &evidence),
         findings,
         ontogen,
         scheduling_policy,

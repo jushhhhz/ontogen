@@ -56,6 +56,17 @@ pub fn evaluate_adv1_findings(
     roadmap: &RoadmapState,
     ontogen: &OntogenStatusSummary,
 ) -> Vec<Finding> {
+    let evidence = ontogen_core::review::inspect(&discovery.root);
+    with_evidence(discovery, spec_index, roadmap, ontogen, &evidence)
+}
+
+pub(crate) fn with_evidence(
+    discovery: &ProjectDiscovery,
+    spec_index: &SpecificationIndex,
+    roadmap: &RoadmapState,
+    ontogen: &OntogenStatusSummary,
+    evidence: &serde_json::Value,
+) -> Vec<Finding> {
     let mut out = Vec::new();
 
     if !discovery.excluded_sensitive_hits.is_empty() {
@@ -110,7 +121,6 @@ pub fn evaluate_adv1_findings(
         ));
     }
 
-    let evidence = ontogen_core::review::inspect(&discovery.root);
     if evidence["status"] == "smoke_only" {
         out.push(make_finding(
             "testing", "Only smoke checks observed",
@@ -120,11 +130,18 @@ pub fn evaluate_adv1_findings(
         ));
     }
     for (category, title) in [
-        ("implementation", "Declared integer differs from Python assignment"),
+        (
+            "implementation",
+            "Declared integer differs from Python assignment",
+        ),
         ("layer", "Declared import boundary violated"),
         ("cycle", "Python import cycle detected"),
     ] {
-        let field = if category == "cycle" { "cycle_edges" } else { category };
+        let field = if category == "cycle" {
+            "cycle_edges"
+        } else {
+            category
+        };
         if let Some(items) = evidence[field].as_array().filter(|v| !v.is_empty()) {
             out.push(make_finding(
                 category,
@@ -135,11 +152,15 @@ pub fn evaluate_adv1_findings(
                 items
                     .iter()
                     .filter_map(|v| {
-                        let edge = if category=="cycle" { &v[0] } else { v };
-                        Some(format!("{}:{}",edge[0].as_str()?,edge[1].as_u64()?))
+                        let edge = if category == "cycle" { &v[0] } else { v };
+                        Some(format!("{}:{}", edge[0].as_str()?, edge[1].as_u64()?))
                     })
                     .collect(),
-                if category=="implementation" {"Check assignment, scope and runtime overrides against the cited specification."} else {"Review dependency direction and separate shared contracts."},
+                if category == "implementation" {
+                    "Check assignment, scope and runtime overrides against the cited specification."
+                } else {
+                    "Review dependency direction and separate shared contracts."
+                },
             ));
         }
     }

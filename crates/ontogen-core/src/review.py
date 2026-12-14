@@ -129,16 +129,16 @@ for folder, dirs, files in os.walk(root):
                     if (target==banned or target.startswith(banned+'.')) and owner not in key.lower().split('.'):
                         violations.append([rel.as_posix(),node.lineno,target,owner])
         for pattern,tip in [
-            (r'\b(casefold|identity)\b','Check Unicode collisions, display spelling and first occurrence order.'),
-            (r'\b(revision|rev)\b','Check numeric ordering, tied revisions and tombstones against the adapter contract.'),
-            (r'\b(sqlite3|execute|executemany|commit)\b','Check actual affected rows under ignored writes, custom row factories and outer transaction rollback.'),
-            (r'\b(json|loads|decode)\b','Check invalid nested values, nonfinite constants and preservation of legacy data.'),
-            (r'\b(for|yield|iter)\b','Exercise empty, singleton and final items with a one-shot iterator.'),
-            (r'\b(path|split|strip)\b','Check empty normalization, root paths and trailing separators.')]:
+            (r'\b(casefold|casefolded)\b','Check Unicode collisions, display spelling and first occurrence order.'),
+            (r'\b(revision|revisions|rev)\b','Check numeric ordering, tied revisions and tombstones against the adapter contract.'),
+            (r'\b(sqlite3|sqlite|executemany)\b','Check actual affected rows under ignored writes, custom row factories and outer transaction rollback.'),
+            (r'\b(json|jsonl|jsondecoder)\b','Check invalid nested values, nonfinite constants and preservation of legacy data.'),
+            (r'\b(yield|iter|iterable|iterator|one-shot|single-pass)\b','Exercise empty, singleton and final items with a one-shot iterator.'),
+            (r'\b(path|paths|pathlib|dirname|basename)\b','Check empty normalization, root paths and trailing separators.')]:
             spec_match=re.search(pattern,spec_text,re.I)
             if spec_match:
                 hints.setdefault(tip,['SPEC.md',spec_text.count(chr(10),0,spec_match.start())+1])
-            match=re.search(pattern,source)
+            match=re.search(pattern,source,re.I)
             if match:
                 hints.setdefault(tip, [rel.as_posix(),source.count(chr(10),0,match.start())+1])
 # Resolve explicit submodule aliases only when the module actually exists.
