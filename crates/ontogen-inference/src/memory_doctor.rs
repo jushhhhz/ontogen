@@ -1,4 +1,4 @@
-//! Diagnostic only. Never call schema initialization or memory selection here.
+//! Diagnostic only. Never call schema initialization or enforce eligibility here.
 use ontogen_core::error::{OntogenError, Result};
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{Value, json};
@@ -71,7 +71,20 @@ fn origin(registry: Option<&Connection>, source: &str, workflow: &str) -> Result
     })
 }
 
+mod shadow;
+pub use shadow::Context;
+
 pub fn inspect(workspace: &Path) -> Result<Value> {
+    report(workspace, None)
+}
+
+pub fn compare(workspace: &Path, context: Context<'_>) -> Result<Value> {
+    ontogen_core::workspace::validate_workflow(context.workflow)?;
+    report(workspace, Some(context))
+}
+
+fn report(workspace: &Path, context: Option<Context<'_>>) -> Result<Value> {
+    let mut inventory = BTreeMap::new();
     let dir = workspace.join(".ontogen");
     let memories = open(&dir, "standalone.sqlite3")?;
     let registry = open(&dir, "registry.sqlite3")?;
@@ -125,13 +138,11 @@ pub fn inspect(workspace: &Path) -> Result<Value> {
             if !issues.is_empty() {
                 flagged += 1;
             }
-            let assessment = if status == "retired" {
-                "retired"
-            } else if !issues.is_empty() {
-                "would_withhold"
-            } else {
-                "provenance_unverified"
-            };
+            let eligibility = shadow::Eligibility::classify(&status, matching, &issues);
+            let assessment = eligibility.assessment();
+            if context.is_some() && inventory.insert(id.clone(), eligibility).is_some() {
+                return Err(OntogenError::new("Ambiguous memory identity"));
+            }
             *assessments.entry(assessment).or_default() += 1;
             rows.push(
                 json!({"memory_id":id,"stored_status":status,"origin":matching,
@@ -139,11 +150,14 @@ pub fn inspect(workspace: &Path) -> Result<Value> {
             );
         }
     }
-    Ok(
-        json!({"mode":"diagnostic_only","repairs":0,"eligibility_enforced":false,
+    let mut result = json!({"mode":"diagnostic_only","repairs":0,"eligibility_enforced":false,
         "standalone_schema":memories.as_ref().map(|(_,v)|v),
         "registry_schema":registry.as_ref().map(|(_,v)|v),
         "stored":rows.len(),"stored_active":active,"stored_retired":retired,
-        "flagged":flagged,"assessments":assessments,"origins":counts,"memories":rows}),
-    )
+        "flagged":flagged,"assessments":assessments,"origins":counts,"memories":rows});
+    if let Some(ctx) = context {
+        result["comparison"] =
+            shadow::compare(memories.as_ref().map(|(db, _)| db), &inventory, &ctx);
+    }
+    Ok(result)
 }

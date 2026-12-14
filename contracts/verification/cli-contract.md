@@ -86,3 +86,27 @@ These rules cover remember and memory retire only. They do not alter registry re
 - An equivalent request returns the original activation fields plus idempotent_replay and current_status. The historical status is active even if current_status is retired. Replay never reactivates memory. A changed payload fails with operation_mismatch. Unverifiable operation identities fail with replay_unverifiable. Legacy standalone writes are refused with migration_required or replay_unverifiable for an operation retry. No migration is authorized.
 - A missing retirement target cannot initialize a store. Already-retired and invalid states are rejected. Retirement --operation-id is explicitly rejected as replay_unverifiable because v2 has no independent retirement receipt. Do not reuse an activation ID as proof of retirement.
 - Existing writes recheck mutable conditions under BEGIN IMMEDIATE. These checks do not authenticate owner authority, bind legacy origin digests or generation IDs, coordinate external file replacement, or provide full crash recovery. Do not restore concurrently. The remaining proposed requirements in the memory integrity contract still apply to future work.
+
+### 44H.2D diagnostic eligibility comparison
+
+Use an existing, quiescent workspace with the same read-only restrictions as memory doctor. No prompt, model, receipt, migration, repair or eligibility enforcement is requested.
+
+    ontogen memory doctor --compare-eligibility --workspace <dir> --workflow code-verification --changed src/input.txt --output-target internal/out.txt --output-target public/out.txt
+
+Repeat --changed and --output-target as needed. Optionally supply --memory-override ID and --memory-override-path PATH to simulate an existing choice. Without explicit outputs the keyed selector uses changed paths. Without either, keyed memories have no target. Unkeyed memories use the existing changed-path semantics. An inventory-only doctor remains available without the comparison flag.
+
+The top-level report covers all workflows. comparison.inventory classifies stored IDs across the workspace. Each simulation then applies the requested workflow and task context on the same open read transactions. Transactions on the two databases are independent, so do not compare during an external restore or live writes.
+
+| View | Diagnostic rule |
+|---|---|
+| current | Existing active selection regardless of origin assessment. This remains authoritative. |
+| compatibility | Include only active matching legacy origins without recorded issues. Missing registry is indeterminate and excluded conservatively. This is a hypothetical policy. |
+| strict | Require verifiable owner authorization. Neither v1 nor v2 supplies sufficient proof, so strict_count is always zero on these schemas. |
+
+Classes are legacy_review, retired, orphan_origin, workflow_mismatch, invalid_metadata and indeterminate. Consult the original row issues for detail. Neither doctor nor the current schema can distinguish deleted decision metadata from a legitimately unkeyed row. A matching origin remains legacy_review. Missing proof never becomes verified through this comparison.
+
+Delivered entries use memory ID and one-based target number in deduplicated input order, or null for unkeyed guidance. Conflict group numbers are local to one report. No filenames, scopes, raw alternatives, instructions, feedback summaries or incident family names are added to the comparison. Treat opaque IDs as local data.
+
+Compare impact.newly_delivered and no_longer_delivered as ID-target pairs. Conflict changes include membership and selected choice. A removed conflict may expose a decision that was previously withheld. Budget units match the production selector, UTF-8 bytes of each context line plus one, capped at 1200. budget_skipped lists entries eligible after conflict and override resolution but omitted by the cap. A removal can free capacity for a different memory.
+
+Check status per policy even on exit 0. invalid_override, override_over_budget and selection_unavailable are blocked simulations. There is no silent fallback. A null impact means the policy or baseline could not be compared, never a zero difference. A refused database inspection still exits 2. Selection parity is tested on disposable fixtures only. The comparison does not authorize applying any simulated result.

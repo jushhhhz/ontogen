@@ -307,6 +307,8 @@ impl SelectedMemory {
     }
 }
 
+pub(crate) const CONTEXT_BUDGET_BYTES: usize = 1200;
+
 pub fn select_active_memories(
     workspace: &Path,
     workflow: &str,
@@ -319,17 +321,38 @@ pub fn select_active_memories(
     if override_path.is_some() && memory_override.is_none() {
         return Err(OntogenError::new("Override path requires a memory override."));
     }
+    let db = open_standalone_ro(workspace)?;
+    select_snapshot(db.as_ref(), workflow, changed_paths, target_paths, max_chars,
+                    memory_override, override_path, |_| true)
+}
+
+// Shadow comparisons use the same selector and read transaction for all policies.
+// The production wrapper always includes every active row.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn select_snapshot(
+    db: Option<&Connection>,
+    workflow: &str,
+    changed_paths: &[String],
+    target_paths: &[String],
+    max_chars: usize,
+    memory_override: Option<&str>,
+    override_path: Option<&str>,
+    include: impl Fn(&str) -> bool,
+) -> Result<(Vec<SelectedMemory>, Vec<Value>)> {
+    if override_path.is_some() && memory_override.is_none() {
+        return Err(OntogenError::new("Override path requires a memory override."));
+    }
     let mut seen = std::collections::BTreeSet::new();
     let targets: Vec<String> = target_paths.iter().map(|path| path.replace('\\', "/"))
         .filter(|path| seen.insert(path.clone())).collect();
     let override_path = override_path.map(|path| path.replace('\\', "/"));
-    let Some(db) = open_standalone_ro(workspace)? else {
+    let Some(db) = db else {
         if memory_override.is_some() {
             return Err(OntogenError::new("Memory override must name an active, applicable memory."));
         }
         return Ok((Vec::new(), Vec::new()));
     };
-    let source = if has_memory_decisions(&db)? {
+    let source = if has_memory_decisions(db)? {
         "decision_key, decision_value FROM memories LEFT JOIN memory_decisions ON memory_id = id"
     } else {
         "NULL, NULL FROM memories"
@@ -343,6 +366,9 @@ pub fn select_active_memories(
 
     while let Some(r) = rows.next()? {
         let id: String = r.get(0)?;
+        if !include(&id) {
+            continue;
+        }
         let scope_json: String = r.get(1)?;
         let family: String = r.get(2)?;
         let instruction: String = r.get(3)?;

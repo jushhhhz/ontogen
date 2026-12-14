@@ -510,3 +510,214 @@ fn wrong_kind_and_stray_journal_cannot_create_store() {
     fs::write(dir.join("standalone.sqlite3-journal"), b"fixture").unwrap();
     reject(root, &["remember", id, "--instruction", "new"], "sidecar");
 }
+
+fn shadow(root: &Path, extra: &[&str]) -> Value {
+    let before = files(root);
+    let mut args = vec!["memory", "doctor", "--compare-eligibility"];
+    args.extend_from_slice(extra);
+    let report = ok(root, &args);
+    assert_eq!(before, files(root));
+    assert!(!report.to_string().contains("PRIVATE"));
+    assert_eq!(report["eligibility_enforced"], false);
+    let c = report["comparison"].clone();
+    assert_eq!(c["enforced"], false);
+    c
+}
+
+fn seed(root: &Path, text: &str, scope: &str, decision: Option<&str>) -> String {
+    let source = ok(root, &["feedback", "--summary", "PRIVATE"]);
+    let mut args = vec![
+        "remember",
+        source["id"].as_str().unwrap(),
+        "--instruction",
+        text,
+        "--applies-to",
+        scope,
+    ];
+    if let Some(value) = decision {
+        args.extend(["--decision-key", "export-format", "--decision-value", value]);
+    }
+    ok(root, &args)["id"].as_str().unwrap().to_string()
+}
+
+fn orphan(root: &Path, id: &str) {
+    Connection::open(root.join(".ontogen/standalone.sqlite3"))
+        .unwrap()
+        .execute(
+            "UPDATE memories SET source_correction_id='absent' WHERE id=?1",
+            [id],
+        )
+        .unwrap();
+}
+
+#[test]
+fn shadow_compares_conflicts_per_target_and_blocks_invalid_overrides() {
+    let tmp = TempDir::new().unwrap();
+    let r = tmp.path();
+    let broad = seed(r, "PRIVATE", "*", Some("csv"));
+    let narrow = seed(r, "PRIVATE", "PRIVATE/*", Some("json"));
+    let spare = seed(r, "PRIVATE", "PRIVATE/*", Some("json"));
+    let a = "PRIVATE/file.txt";
+    let args = [
+        "--output-target",
+        a,
+        "--output-target",
+        "other/file.txt",
+        "--changed",
+        "input.txt",
+    ];
+    orphan(r, &spare);
+    let c = shadow(r, &args);
+    assert_eq!(
+        c["compatibility"]["impact"]["conflicts_changed"],
+        serde_json::json!([1])
+    );
+    orphan(r, &narrow);
+    let c = shadow(r, &args);
+    assert_eq!(c["target_count"], 2);
+    assert_eq!(c["current"]["delivered"][0]["target"], 2);
+    assert_eq!(c["current"]["conflicts"][0]["target"], 1);
+    assert_eq!(
+        c["compatibility"]["impact"]["conflicts_removed"],
+        serde_json::json!([1])
+    );
+    assert_eq!(
+        c["compatibility"]["impact"]["newly_delivered"],
+        serde_json::json!([{"memory_id":broad,"target":1}])
+    );
+    assert_eq!(c["strict"]["impact"]["no_longer_delivered"][0]["target"], 2);
+    assert_eq!(c["inventory"]["class_by_id"][&narrow], "orphan_origin");
+    assert_eq!(c["inventory"]["class_by_id"][&broad], "legacy_review");
+    let mut choice = args.to_vec();
+    choice.extend(["--memory-override", &narrow, "--memory-override-path", a]);
+    let c = shadow(r, &choice);
+    assert_eq!(c["current"]["override"], "applicable");
+    assert_eq!(c["compatibility"]["status"], "invalid_override");
+    assert!(c["compatibility"]["impact"].is_null());
+    assert_eq!(c["strict"]["status"], "invalid_override");
+    assert_eq!(
+        shadow(r, &args)["current"]["conflicts"][0]["selected"],
+        Value::Null
+    );
+}
+
+#[test]
+fn shadow_exposes_budget_displacement_and_retirement() {
+    let tmp = TempDir::new().unwrap();
+    let r = tmp.path();
+    let first = seed(r, &"x".repeat(1100), "*", None);
+    let next = seed(r, &"PRIVATE".repeat(60), "*", None);
+    let retired = seed(r, "PRIVATE", "*", None);
+    ok(r, &["memory", "retire", &retired]);
+    orphan(r, &first);
+    let c = shadow(r, &[]);
+    assert_eq!(c["current"]["budget_skipped"][0]["memory_id"], next);
+    assert_eq!(
+        c["compatibility"]["impact"]["newly_delivered"][0]["memory_id"],
+        next
+    );
+    assert_eq!(
+        c["compatibility"]["impact"]["no_longer_delivered"][0]["memory_id"],
+        first
+    );
+    assert!(
+        c["compatibility"]["impact"]["budget_delta"]
+            .as_i64()
+            .unwrap()
+            < 0
+    );
+    assert_eq!(c["inventory"]["class_by_id"][&retired], "retired");
+    assert_eq!(c["strict"]["budget_used"], 0);
+}
+
+#[test]
+fn shadow_missing_metadata_is_not_proof_of_authorization() {
+    let tmp = TempDir::new().unwrap();
+    let r = tmp.path();
+    assert_eq!(shadow(r, &[])["target_count"], 0);
+    let id = seed(r, "PRIVATE", "PRIVATE/*", Some("csv"));
+    let args = ["--changed", "PRIVATE/file"];
+    let c = shadow(r, &args);
+    assert_eq!(c["target_source"], "changed");
+    assert_eq!(c["current"]["delivered"][0]["target"], 1);
+    Connection::open(r.join(".ontogen/standalone.sqlite3"))
+        .unwrap()
+        .execute("DELETE FROM memory_decisions WHERE memory_id=?1", [&id])
+        .unwrap();
+    let c = shadow(r, &args);
+    assert_eq!(c["inventory"]["class_by_id"][&id], "legacy_review");
+    assert!(c["current"]["delivered"][0]["target"].is_null());
+    assert_eq!(c["strict"]["delivered"], serde_json::json!([]));
+    ok(r, &["memory", "retire", &id]);
+    let replay = shadow(r, &args);
+    assert_eq!(replay["current"]["delivered"], serde_json::json!([]));
+    assert_eq!(replay["inventory"]["class_by_id"][&id], "retired");
+}
+
+#[test]
+fn shadow_current_matches_live_selector_and_preserves_delivery_order() {
+    let tmp = TempDir::new().unwrap();
+    let r = tmp.path();
+    let first = seed(r, "PRIVATE", "*", Some("csv"));
+    let second = seed(r, "PRIVATE", "*", Some("csv"));
+    let args = [
+        "--output-target",
+        "x",
+        "--output-target",
+        "y",
+        "--output-target",
+        "x",
+    ];
+    let before = files(r);
+    let live = || {
+        ontogen_inference::standalone_db::select_active_memories(
+            r,
+            "code-verification",
+            &[],
+            &["x".into(), "y".into(), "x".into()],
+            1200,
+            None,
+            None,
+        )
+        .unwrap()
+        .0
+        .into_iter()
+        .map(|m| m.id)
+        .collect::<Vec<_>>()
+    };
+    let original = live();
+    assert_eq!(original, vec![first.clone(), first, second.clone(), second]);
+    let c = shadow(r, &args);
+    let ids: Vec<_> = c["current"]["delivered"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["memory_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, original);
+    assert_eq!(live(), original);
+    assert_eq!(before, files(r));
+    assert_eq!(c["target_count"], 2);
+    assert_eq!(
+        shadow(r, &["--workflow", "another"])["current"]["delivered"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
+fn shadow_reports_unavailable_and_oversized_override_without_fallback() {
+    let tmp = TempDir::new().unwrap();
+    let r = tmp.path();
+    let id = seed(r, &"x".repeat(1300), "*", None);
+    let c = shadow(r, &["--memory-override", &id]);
+    assert_eq!(c["current"]["status"], "override_over_budget");
+    assert!(c["current"]["impact"].is_null());
+    Connection::open(r.join(".ontogen/standalone.sqlite3"))
+        .unwrap()
+        .execute("UPDATE memories SET scope_globs_json='invalid'", [])
+        .unwrap();
+    let c = shadow(r, &[]);
+    assert_eq!(c["current"]["status"], "selection_unavailable");
+    assert_eq!(c["inventory"]["class_by_id"][&id], "invalid_metadata");
+    assert!(c["compatibility"]["impact"].is_null());
+}

@@ -338,7 +338,21 @@ enum HookCommands {
 #[derive(Subcommand)]
 enum MemoryCommands {
     /// Inspect stored memory origins without repairs, migrations or eligibility changes.
-    Doctor,
+    Doctor {
+        /// Preview current, compatibility and strict selection without enforcement.
+        #[arg(long)]
+        compare_eligibility: bool,
+        #[arg(long, requires = "compare_eligibility")]
+        workflow: Option<String>,
+        #[arg(long, requires = "compare_eligibility")]
+        changed: Vec<String>,
+        #[arg(long, requires = "compare_eligibility")]
+        output_target: Vec<String>,
+        #[arg(long, requires = "compare_eligibility")]
+        memory_override: Option<String>,
+        #[arg(long, requires = "memory_override")]
+        memory_override_path: Option<String>,
+    },
     List {
         #[arg(long)]
         workflow: Option<String>,
@@ -588,7 +602,20 @@ fn run(cli: Cli) -> Result<Value> {
             )
         }
         Commands::Memory { sub } => match sub {
-            MemoryCommands::Doctor => ontogen_inference::memory_doctor::inspect(&workspace),
+            MemoryCommands::Doctor { compare_eligibility, workflow, changed, output_target, memory_override, memory_override_path } => {
+                use ontogen_inference::memory_doctor::{self, Context};
+                if compare_eligibility {
+                    memory_doctor::compare(&workspace, Context {
+                        workflow: workflow.as_deref().unwrap_or(DEFAULT_WORKFLOW),
+                        changed: &changed,
+                        outputs: &output_target,
+                        choice: memory_override.as_deref(),
+                        choice_path: memory_override_path.as_deref(),
+                    })
+                } else {
+                    memory_doctor::inspect(&workspace)
+                }
+            }
             MemoryCommands::List { workflow, include_retired } => {
                 cmd_memory_list(&workspace, workflow.as_deref(), include_retired)
             }

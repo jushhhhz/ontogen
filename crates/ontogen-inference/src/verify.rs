@@ -53,7 +53,7 @@ pub fn cmd_verify(
     let (memories, memory_conflicts) = if no_memory {
         (Vec::new(), Vec::new())
     } else {
-        select_active_memories(workspace, workflow, changed_paths, target_paths, 1200, memory_override, override_path)?
+        select_active_memories(workspace, workflow, changed_paths, target_paths, crate::standalone_db::CONTEXT_BUDGET_BYTES, memory_override, override_path)?
     };
     let mut seen = std::collections::BTreeSet::new();
     let memory_ids: Vec<String> = memories.iter().filter_map(|memory| {
