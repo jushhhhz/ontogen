@@ -110,7 +110,8 @@ fn start_llama_server(llama_bin: &Path, model_path: &Path) -> Result<(u16, Child
             "--port",
             &port.to_string(),
             "--ctx-size",
-            "4096",
+            "8192",
+            "--jinja",
             "--threads",
             "4",
             "--threads-batch",
@@ -435,6 +436,7 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<UiAppState>>) {
         let mut lreader = BufReader::new(llama);
         let mut status_line = String::new();
         let _ = lreader.read_line(&mut status_line);
+        let status_ok = status_line.starts_with("HTTP/1.1 200") || status_line.starts_with("HTTP/1.0 200");
         let mut lline = String::new();
         while lreader.read_line(&mut lline).unwrap_or(0) > 0 {
             let end = lline == "\r\n" || lline == "\n";
@@ -442,6 +444,13 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<UiAppState>>) {
             if end {
                 break;
             }
+        }
+        if !status_ok {
+            let mut err_body = Vec::new();
+            let _ = lreader.read_to_end(&mut err_body);
+            let st_code = status_line.strip_prefix("HTTP/1.1 ").or_else(|| status_line.strip_prefix("HTTP/1.0 ")).unwrap_or("502 Bad Gateway").trim();
+            write_http(&mut stream, st_code, "application/json; charset=utf-8", &err_body);
+            return;
         }
         if is_stream {
             let _ = stream.write_all(
