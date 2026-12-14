@@ -783,3 +783,6 @@ fn gate_distinguishes_empty_from_missing_origin_evidence() {
     check_gate(&c, "BLOCKED", "indeterminate_origin");
     assert_eq!(c["gate"]["status"], "BLOCKED");
 }
+
+#[path = "memory_doctor/recovery.rs"]
+mod recovery;

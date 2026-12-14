@@ -68,3 +68,5 @@ Use a shared writer barrier or equivalent consistent-cut protocol, SQLite-consis
 ## Implementation order
 
 44H.2 covers identity, write matching and effective read guards without migrating live data. 44H.3 must demonstrate snapshot and recovery gates before a schema migration. 44H.4 adds explicit versions. 44H.5 adds controlled predecessor restoration. 44H.6 reruns the entire acceptance matrix against actual binaries with disposable workspaces, recording artifact hashes, failures and release status. Existing synthetic tests are design evidence only.
+
+See [Workspace recovery package v1](workspace-recovery-v1.md) for the 44H.3A proposal and disposable fixture boundaries.
