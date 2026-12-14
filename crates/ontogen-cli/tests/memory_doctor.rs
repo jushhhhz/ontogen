@@ -141,7 +141,7 @@ fn restored_registry_leaves_orphan_observable_without_repair() {
 }
 
 #[test]
-fn existing_conflict_and_retry_behavior_is_unchanged() {
+fn existing_conflict_survives_changed_retry() {
     let tmp = TempDir::new().unwrap();
     let root = tmp.path();
     let event = ok(root, &["feedback", "--summary", "PRIVATE"]);
@@ -171,10 +171,25 @@ fn existing_conflict_and_retry_behavior_is_unchanged() {
     assert_eq!(stored["count"], 2);
     assert_eq!(doctor(root, true)["stored_active"], 2);
     assert_eq!(stored, ok(root, &["memory", "list"]));
-    // Capture the current stale replay. Replace this assertion when H.2C rejects it.
-    let retry = remember("other/*", "csv", "one");
-    assert_eq!(retry["id"], first["id"]);
-    assert_eq!(retry["applies_to"], first["applies_to"]);
+    assert_eq!(remember("team/*", "csv", "one")["id"], first["id"]);
+    reject(
+        root,
+        &[
+            "remember",
+            id,
+            "--instruction",
+            "PRIVATE",
+            "--decision-key",
+            "export-format",
+            "--decision-value",
+            "csv",
+            "--operation-id",
+            "one",
+            "--applies-to",
+            "other/*",
+        ],
+        "operation_mismatch",
+    );
     assert_eq!(doctor(root, true)["stored"], 2);
     ok(
         root,
@@ -229,4 +244,269 @@ fn wal_and_sidecars_refused_without_creation_or_cleanup() {
     doctor(root, false);
     drop(db);
     doctor(root, false);
+}
+
+fn reject(root: &Path, args: &[&str], reason: &str) {
+    let before = files(root);
+    let out = cli(root, args);
+    assert_eq!(before, files(root), "rejected write changed workspace");
+    assert_eq!(out.status.code(), Some(2));
+    let error = String::from_utf8_lossy(&out.stderr);
+    assert!(error.contains(reason), "{error}");
+}
+
+#[test]
+fn rejection_never_initializes_or_upgrades() {
+    let t = TempDir::new().unwrap();
+    let r = t.path();
+    reject(r, &["memory", "retire", "missing"], "Unknown memory");
+    let e = ok(r, &["feedback", "--summary", "fixture"]);
+    let id = e["id"].as_str().unwrap();
+    reject(
+        r,
+        &["remember", "missing", "--instruction", "abc"],
+        "Unknown feedback",
+    );
+    reject(
+        r,
+        &[
+            "remember",
+            id,
+            "--instruction",
+            "abc",
+            "--workflow",
+            "other",
+        ],
+        "workflow_mismatch",
+    );
+    reject(
+        r,
+        &[
+            "remember",
+            id,
+            "--instruction",
+            "abc",
+            "--applies-to",
+            "../bad",
+        ],
+        "invalid_scope",
+    );
+    let path = r.join(".ontogen/standalone.sqlite3");
+    assert!(!path.exists());
+    let mem = ok(
+        r,
+        &[
+            "remember",
+            id,
+            "--instruction",
+            "abc",
+            "--operation-id",
+            "legacy",
+        ],
+    );
+    Connection::open(path)
+        .unwrap()
+        .execute_batch("DROP TABLE memory_decisions; PRAGMA user_version=1;")
+        .unwrap();
+    reject(
+        r,
+        &[
+            "remember",
+            id,
+            "--instruction",
+            "abc",
+            "--operation-id",
+            "legacy",
+            "--decision-key",
+            "export-format",
+            "--decision-value",
+            "csv",
+        ],
+        "replay_unverifiable",
+    );
+    reject(
+        r,
+        &["remember", id, "--instruction", "new"],
+        "migration_required",
+    );
+    reject(
+        r,
+        &["memory", "retire", mem["id"].as_str().unwrap()],
+        "migration_required",
+    );
+    assert_eq!(doctor(r, true)["standalone_schema"], 1);
+}
+
+#[test]
+fn compare_full_request_and_preserve_retirement() {
+    let t = TempDir::new().unwrap();
+    let r = t.path();
+    let e = ok(r, &["feedback", "--summary", "fixture"]);
+    let other = ok(r, &["feedback", "--summary", "another"]);
+    let args = [
+        "remember",
+        e["id"].as_str().unwrap(),
+        "--instruction",
+        "abc",
+        "--family",
+        "fam",
+        "--operation-id",
+        "identity",
+        "--decision-key",
+        "export-format",
+        "--decision-value",
+        "csv",
+        "--applies-to",
+        "a/*",
+        "b/*",
+    ];
+    let first = ok(r, &args);
+    let id = first["id"].as_str().unwrap();
+    for (i, text) in [
+        (1, other["id"].as_str().unwrap()),
+        (3, "ABC"),
+        (5, "different"),
+        (11, "json"),
+        (14, "B/*"),
+    ] {
+        let mut changed = args;
+        changed[i] = text;
+        reject(r, &changed, "operation_mismatch");
+    }
+    let mut plain = args.to_vec();
+    plain.drain(8..12);
+    reject(r, &plain, "operation_mismatch");
+    let mut equivalent = args.to_vec();
+    equivalent[13] = "b/*";
+    equivalent[14] = r"a\*";
+    equivalent.push("a/*");
+    let before = files(r);
+    assert_eq!(ok(r, &equivalent)["id"], id);
+    assert_eq!(before, files(r));
+    reject(
+        r,
+        &["memory", "retire", id, "--operation-id", "unused"],
+        "replay_unverifiable",
+    );
+    ok(r, &["memory", "retire", id]);
+    reject(r, &["memory", "retire", id], "already retired");
+    let before = files(r);
+    let replay = ok(r, &args);
+    assert_eq!(replay["status"], "active");
+    assert_eq!(replay["current_status"], "retired");
+    assert_eq!(before, files(r));
+    assert_eq!(doctor(r, true)["stored_active"], 0);
+}
+
+#[test]
+fn simultaneous_first_writers_share_one_effect() {
+    let t = TempDir::new().unwrap();
+    let r = t.path();
+    let e = ok(r, &["feedback", "--summary", "fixture"]);
+    let args = [
+        "remember",
+        e["id"].as_str().unwrap(),
+        "--instruction",
+        "abc",
+        "--operation-id",
+        "race",
+    ];
+    let barrier = std::sync::Barrier::new(4);
+    let results = std::thread::scope(|s| {
+        let handles: Vec<_> = (0..4)
+            .map(|_| {
+                s.spawn(|| {
+                    barrier.wait();
+                    ok(r, &args)
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().unwrap())
+            .collect::<Vec<_>>()
+    });
+    assert!(results.iter().all(|row| row["id"] == results[0]["id"]));
+    assert_eq!(
+        results
+            .iter()
+            .filter(|row| row["idempotent_replay"] != true)
+            .count(),
+        1
+    );
+    assert_eq!(doctor(r, true)["stored"], 1);
+}
+
+#[test]
+fn rejected_writes_preserve_populated_store_even_after_partial_insert() {
+    let t = TempDir::new().unwrap();
+    let root = t.path();
+    let source = ok(root, &["feedback", "--summary", "first"]);
+    let id = source["id"].as_str().unwrap();
+    let args = [
+        "remember",
+        id,
+        "--instruction",
+        "original",
+        "--operation-id",
+        "same",
+    ];
+    ok(root, &args);
+    let mut changed = args;
+    changed[3] = "original ";
+    reject(root, &changed, "operation_mismatch");
+    let mut changed = args.to_vec();
+    changed.extend(["--workflow", "unrelated"]);
+    reject(root, &changed, "workflow_mismatch");
+    reject(root, &["memory", "retire", "missing"], "Unknown memory");
+    let path = root.join(".ontogen/standalone.sqlite3");
+    Connection::open(&path)
+        .unwrap()
+        .execute_batch(
+            "CREATE TRIGGER reject_second BEFORE INSERT ON memory_decisions
+         BEGIN SELECT RAISE(ABORT, 'fixture interruption'); END;",
+        )
+        .unwrap();
+    reject(
+        root,
+        &[
+            "remember",
+            id,
+            "--instruction",
+            "new",
+            "--operation-id",
+            "second",
+            "--decision-key",
+            "export-format",
+            "--decision-value",
+            "json",
+        ],
+        "fixture interruption",
+    );
+    assert_eq!(doctor(root, true)["stored"], 1);
+    Connection::open(path)
+        .unwrap()
+        .execute_batch(
+            "DROP TRIGGER reject_second; UPDATE memories SET scope_globs_json='invalid';",
+        )
+        .unwrap();
+    reject(root, &args, "replay_unverifiable");
+}
+
+#[test]
+fn wrong_kind_and_stray_journal_cannot_create_store() {
+    let t = TempDir::new().unwrap();
+    let root = t.path();
+    let source = ok(root, &["feedback", "--summary", "correct"]);
+    let id = source["id"].as_str().unwrap();
+    let dir = root.join(".ontogen");
+    Connection::open(dir.join("registry.sqlite3")).unwrap().execute(
+        "INSERT INTO events(id,kind,recorded_at,data) VALUES('wrong','candidate','fixture','{}')",[]).unwrap();
+    reject(
+        root,
+        &["remember", "wrong", "--instruction", "wrong"],
+        "Unknown feedback",
+    );
+    fs::write(dir.join("standalone.sqlite3-journal"), b"fixture").unwrap();
+    reject(root, &["remember", id, "--instruction", "new"], "sidecar");
 }

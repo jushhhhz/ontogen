@@ -4,11 +4,8 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs::File, io::Read, path::Path};
 
-fn open(dir: &Path, name: &str) -> Result<Option<(Connection, u32)>> {
+pub(crate) fn open(dir: &Path, name: &str) -> Result<Option<(Connection, u32)>> {
     let path = dir.join(name);
-    if !path.try_exists()? {
-        return Ok(None);
-    }
     // SQLite can create shared-memory sidecars even for read-only WAL readers.
     // Require a quiescent rollback-mode image instead of silently ignoring a WAL.
     for suffix in ["-wal", "-shm", "-journal"] {
@@ -17,6 +14,9 @@ fn open(dir: &Path, name: &str) -> Result<Option<(Connection, u32)>> {
                 "{name}: sidecar present, inspection unavailable"
             )));
         }
+    }
+    if !path.try_exists()? {
+        return Ok(None);
     }
     // Bytes 16-17 encode the page size. Bytes 18-19 are write/read versions.
     let mut header = [0; 20];

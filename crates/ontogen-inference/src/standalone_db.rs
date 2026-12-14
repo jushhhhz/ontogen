@@ -5,14 +5,13 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use chrono::{SecondsFormat, Utc};
-use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use rusqlite::{Connection, OpenFlags};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-use ontogen_core::db::{get_event, open_ro};
 use ontogen_core::error::{OntogenError, Result};
-use ontogen_core::workspace::{path_matches_any, required_text, validate_operation_id, validate_workflow};
+use ontogen_core::workspace::{path_matches_any, validate_workflow};
 
 pub const STANDALONE_SCHEMA_VERSION: u32 = 2;
 
@@ -221,114 +220,7 @@ pub fn record_run(
     Ok(run_id)
 }
 
-pub fn cmd_remember(
-    workspace: &Path,
-    correction_id: &str,
-    instruction: &str,
-    workflow: &str,
-    applies_to: &[String],
-    incident_family_id: Option<&str>,
-    decision: Option<(&str, &str)>,
-    operation_id: Option<&str>,
-) -> Result<Value> {
-    validate_operation_id(operation_id)?;
-    let wf = validate_workflow(workflow)?;
-    let instr = required_text(instruction, "Memory instruction", 2000)?;
-    let family = incident_family_id.unwrap_or(correction_id);
-    if decision.is_some_and(|(key, value)| key != "export-format" || !matches!(value, "csv" | "json")) {
-        return Err(OntogenError::new("Supported memory decision: export-format with csv or json."));
-    }
-    let reg_path = workspace.join(".ontogen").join("registry.sqlite3");
-    if !reg_path.exists() {
-        return Err(OntogenError::new(format!(
-            "No registry.sqlite3 found; cannot verify correction ID {correction_id}."
-        )));
-    }
-    {
-        let reg_db = open_ro(&reg_path)?;
-        get_event(&reg_db, correction_id, "feedback")?;
-    }
-
-    let db = open_standalone_rw(workspace)?;
-    let tx = rusqlite::Transaction::new_unchecked(&db, rusqlite::TransactionBehavior::Immediate)?;
-    if let Some(op_id) = operation_id {
-        let existing = tx
-            .query_row(
-                "SELECT id, recorded_at, workflow, scope_globs_json, incident_family_id, instruction,
-                        source_correction_id, status, decision_key, decision_value
-                 FROM memories LEFT JOIN memory_decisions ON memory_id = id WHERE operation_id = ?1",
-                [op_id],
-                |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?, r.get::<_, String>(4)?, r.get::<_, String>(5)?, r.get::<_, String>(6)?, r.get::<_, String>(7)?,
-                         r.get::<_, Option<String>>(8)?, r.get::<_, Option<String>>(9)?)),
-            )
-            .optional()?;
-        if let Some((id, recorded_at, e_wf, scope_json, fam, e_instr, source_id, status, key, value)) = existing {
-            if key.as_deref().zip(value.as_deref()) != decision {
-                return Err(OntogenError::new("Memory operation ID already recorded with a different decision."));
-            }
-            let scopes: Value = serde_json::from_str(&scope_json)?;
-            return Ok(json!({
-                "id": id,
-                "recorded_at": recorded_at,
-                "workflow": e_wf,
-                "applies_to": scopes,
-                "incident_family_id": fam,
-                "source_correction_id": source_id,
-                "instruction": e_instr,
-                "status": status,
-                "decision_key": key,
-                "decision_value": value,
-                "idempotent_replay": true,
-            }));
-        }
-    }
-
-    let norm_applies: Vec<String> = if applies_to.is_empty() {
-        vec!["*".to_string()]
-    } else {
-        applies_to.iter().map(|p| p.replace('\\', "/")).collect()
-    };
-    let mem_id = format!("mem-{}", &Uuid::new_v4().simple().to_string()[..12]);
-    let now = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, false);
-    let scope_json = serde_json::to_string(&norm_applies)?;
-    tx.execute(
-        "INSERT INTO memories (
-            id, recorded_at, workflow, scope_globs_json, incident_family_id,
-            source_correction_id, instruction, status, operation_id
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'active', ?8)",
-        rusqlite::params![
-            mem_id,
-            now,
-            wf,
-            scope_json,
-            family,
-            correction_id,
-            instr,
-            operation_id
-        ],
-    )?;
-
-    if let Some((key, value)) = decision {
-        tx.execute(
-            "INSERT INTO memory_decisions (memory_id, decision_key, decision_value) VALUES (?1, ?2, ?3)",
-            rusqlite::params![mem_id, key, value],
-        )?;
-    }
-    tx.commit()?;
-
-    Ok(json!({
-        "id": mem_id,
-        "decision_key": decision.map(|(key, _)| key),
-        "decision_value": decision.map(|(_, value)| value),
-        "recorded_at": now,
-        "workflow": wf,
-        "applies_to": norm_applies,
-        "incident_family_id": family,
-        "source_correction_id": correction_id,
-        "instruction": instr,
-        "status": "active",
-    }))
-}
+pub use crate::memory_write::{cmd_memory_retire, cmd_remember};
 
 pub fn cmd_memory_list(
     workspace: &Path,
@@ -380,38 +272,6 @@ pub fn cmd_memory_list(
     }
     let count = out.len();
     Ok(json!({ "memories": out, "count": count }))
-}
-
-pub fn cmd_memory_retire(workspace: &Path, memory_id: &str, reason: &str) -> Result<Value> {
-    let reason_txt = required_text(reason, "Retire reason", 2000)?;
-    let db = open_standalone_rw(workspace)?;
-    let status: Option<String> = db
-        .query_row(
-            "SELECT status FROM memories WHERE id = ?1",
-            [memory_id],
-            |r| r.get(0),
-        )
-        .optional()?;
-    match status.as_deref() {
-        None => return Err(OntogenError::new(format!("Unknown memory ID {memory_id}."))),
-        Some("retired") => {
-            return Err(OntogenError::new(format!(
-                "Memory {memory_id} is already retired."
-            )));
-        }
-        _ => {}
-    }
-    let now = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, false);
-    db.execute(
-        "UPDATE memories SET status = 'retired', retired_at = ?1, retired_reason = ?2 WHERE id = ?3",
-        rusqlite::params![now, reason_txt, memory_id],
-    )?;
-    Ok(json!({
-        "id": memory_id,
-        "status": "retired",
-        "retired_at": now,
-        "retired_reason": reason_txt,
-    }))
 }
 
 #[derive(Debug, Clone)]

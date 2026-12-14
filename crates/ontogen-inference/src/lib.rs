@@ -1,3 +1,4 @@
+mod memory_write;
 pub mod memory_doctor;
 pub mod sidecar;
 pub mod slicer;

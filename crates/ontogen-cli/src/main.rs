@@ -592,7 +592,10 @@ fn run(cli: Cli) -> Result<Value> {
             MemoryCommands::List { workflow, include_retired } => {
                 cmd_memory_list(&workspace, workflow.as_deref(), include_retired)
             }
-            MemoryCommands::Retire { memory_id, reason, operation_id: _ } => {
+            MemoryCommands::Retire { memory_id, reason, operation_id } => {
+                if operation_id.is_some() {
+                    return Err(OntogenError::new("replay_unverifiable: retirement operation IDs require durable receipts and are not supported by schema v2."));
+                }
                 cmd_memory_retire(&workspace, &memory_id, reason.as_deref().unwrap_or("Retired by user"))
             }
         },
