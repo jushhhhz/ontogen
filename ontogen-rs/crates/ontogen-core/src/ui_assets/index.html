@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ontogen AI — Local Console</title>
+<style>
+  :root {
+    --bg: #0d0f12;
+    --surface: #14171c;
+    --surface-2: #1a1f26;
+    --border: #252b35;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-bg: rgba(88, 166, 255, 0.12);
+    --green: #3fb950;
+    --green-bg: rgba(63, 185, 80, 0.14);
+    --amber: #d29922;
+    --amber-bg: rgba(210, 153, 34, 0.14);
+    --red: #f85149;
+    --red-bg: rgba(248, 81, 73, 0.14);
+    --code-bg: #0b0d10;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  [data-theme="light"] {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --surface-2: #f0f3f6;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #656d76;
+    --accent: #0969da;
+    --accent-bg: rgba(9, 105, 218, 0.1);
+    --green: #1a7f37;
+    --green-bg: rgba(26, 127, 55, 0.12);
+    --amber: #9a6700;
+    --amber-bg: rgba(154, 103, 0, 0.12);
+    --red: #cf222e;
+    --red-bg: rgba(207, 34, 46, 0.12);
+    --code-bg: #f6f8fa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; }
+  .app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .sb-head { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: var(--accent-bg); color: var(--accent); font-family: var(--mono); }
+  .sb-scroll { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 16px; }
+  .sec-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  input, select, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-family: inherit; font-size: 12px; }
+  textarea { resize: vertical; font-family: var(--mono); }
+  button { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.sm { padding: 3px 7px; font-size: 11px; }
+  .pill { font-family: var(--mono); font-size: 11px; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--green); }
+  .dot.warn { background: var(--amber); }
+  .list { display: flex; flex-direction: column; gap: 4px; }
+  .item { padding: 7px 9px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+  .item:hover { background: var(--surface-2); }
+  .item.active { background: var(--accent-bg); border-color: var(--accent); }
+  .item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mem-card { padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); font-size: 12px; display: flex; flex-direction: column; gap: 5px; }
+  .mem-wf { font-family: var(--mono); font-size: 10px; color: var(--accent); }
+  .main { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .topbar { padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .messages { flex: 1; overflow-y: auto; padding: 18px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 860px; width: 100%; margin: 0 auto; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: var(--surface); }
+  .msg.user { background: var(--surface-2); }
+  .msg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .msg-body { line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .msg-body pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; overflow-x: auto; font-family: var(--mono); font-size: 12px; white-space: pre; }
+  .msg-body code { font-family: var(--mono); font-size: 12px; background: var(--code-bg); padding: 1px 4px; border-radius: 4px; }
+  .verdict { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .verdict.supported { background: var(--green-bg); color: var(--green); }
+  .verdict.insufficient_evidence { background: var(--amber-bg); color: var(--amber); }
+  .verdict.contradicted { background: var(--red-bg); color: var(--red); }
+  .msg-actions { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .composer-wrap { border-top: 1px solid var(--border); background: var(--surface); padding: 12px 18px; }
+  .composer-inner { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+  .verify-drawer { border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--bg); display: none; flex-direction: column; gap: 8px; }
+  .verify-drawer.open { display: flex; }
+  .empty { text-align: center; color: var(--muted); margin: auto; max-width: 460px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-head">
+      <div class="brand">Ontogen AI <span class="badge" id="verBadge">v1.1.0</span></div>
+      <button class="sm" id="themeBtn" title="Toggle Light/Dark">Theme</button>
+    </div>
+    <div class="sb-scroll">
+      <div>
+        <div class="sec-title">Workspace</div>
+        <div class="row">
+          <input id="wsInput" placeholder="C:\path\to\repo" />
+          <button id="wsBtn">Switch</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Sidecar &amp; Model <button class="sm" id="restartBtn">Restart</button></div>
+        <select id="modelSelect"></select>
+        <div class="row" style="margin-top:6px; justify-content:space-between;">
+          <span class="pill"><span class="dot" id="scDot"></span><span id="scStatus">starting...</span></span>
+          <span class="pill" id="scRss">0 MB · 0/25</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Conversations <button class="sm" id="newChatBtn">+ New</button></div>
+        <div class="list" id="threadList"></div>
+      </div>
+
+      <div>
+        <div class="sec-title">Ring 1 Memories <button class="sm" id="teachQuickBtn">+ Teach</button></div>
+        <div class="list" id="memList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="font-weight:600;" id="threadTitle">Ontogen Console</div>
+      <div class="row">
+        <button id="toggleVerifyBtn">Verify Git Diff</button>
+      </div>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="empty">
+        <h3>Ontogen AI Local Console</h3>
+        <p>Chat offline with Ring 1 memory injection, or click <b>Verify Git Diff</b> to run strict <code>ontogen verify</code> on your workspace.</p>
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer-inner">
+        <div class="verify-drawer" id="verifyDrawer">
+          <div class="row">
+            <input id="vTask" value="Verify whether the test log proves the changed behavior in the git diff." />
+            <select id="vWorkflow" style="width:170px;">
+              <option value="code-verification">code-verification</option>
+              <option value="source-and-unit">source-and-unit</option>
+            </select>
+          </div>
+          <div class="row">
+            <input id="vCmd" placeholder="Optional test command (e.g. cargo test -p kiki-store)" />
+            <button class="primary" id="runVerifyBtn">Run Verify</button>
+          </div>
+          <textarea id="vLog" rows="3" placeholder="Or paste test log output here if not running a command..."></textarea>
+        </div>
+        <div class="row">
+          <textarea id="chatInput" rows="2" placeholder="Ask Ontogen about your code, diff, or verification rules... (Enter to send, Shift+Enter for newline)"></textarea>
+          <button class="primary" id="sendBtn" style="height:52px; padding:0 16px;">Send</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = { workspace: "", threads: [], memories: [], models: [], active_model: "", activeThreadId: null };
+
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("ontogen_theme", t);
+}
+applyTheme(localStorage.getItem("ontogen_theme") || "dark");
+$("themeBtn").onclick = () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function renderMd(text) {
+  let html = esc(text);
+  html = html.replace(/```([\s\S]*?)```/g, (_, c) => `<pre>${c.trim()}</pre>`);
+  html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+  html = html.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  return html;
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function refreshState() {
+  const s = await api("/api/state");
+  state = { ...state, ...s };
+  $("wsInput").value = s.workspace || "";
+  $("verBadge").textContent = "v" + (s.version || "1.1.0");
+  $("scDot").className = "dot " + (s.sidecar.running ? "ok" : "warn");
+  $("scStatus").textContent = s.sidecar.running ? "ready" : "stopped";
+  const rss = s.sidecar.rss_mb ? `${s.sidecar.rss_mb.toFixed(0)} MB` : "—";
+  $("scRss").textContent = `${rss} · ${s.sidecar.turns}/${s.sidecar.max_turns}`;
+
+  const sel = $("modelSelect");
+  sel.innerHTML = "";
+  (s.models || []).forEach((m) => {
+    const o = document.createElement("option");
+    o.value = m.path;
+    o.textContent = m.label;
+    if (m.path === s.active_model) o.selected = true;
+    sel.appendChild(o);
+  });
+
+  renderThreads();
+  renderMemories();
+  if (!state.activeThreadId && state.threads.length > 0) {
+    await selectThread(state.threads[0].id);
+  }
+}
+
+function renderThreads() {
+  const el = $("threadList");
+  el.innerHTML = "";
+  state.threads.forEach((t) => {
+    const d = document.createElement("div");
+    d.className = "item" + (t.id === state.activeThreadId ? " active" : "");
+    d.innerHTML = `<span class="item-title">${esc(t.title)}</span><button class="sm" data-del="${t.id}">×</button>`;
+    d.onclick = (e) => {
+      if (e.target.dataset.del) { deleteThread(e.target.dataset.del); return; }
+      selectThread(t.id);
+    };
+    el.appendChild(d);
+  });
+}
+
+function renderMemories() {
+  const el = $("memList");
+  el.innerHTML = "";
+  if (!state.memories.length) {
+    el.innerHTML = `<div style="font-size:12px; color:var(--muted);">No active Ring 1 memories.</div>`;
+    return;
+  }
+  state.memories.forEach((m) => {
+    const d = document.createElement("div");
+    d.className = "mem-card";
+    d.innerHTML = `<div class="row" style="justify-content:space-between;"><span class="mem-wf">${esc(m.workflow)}</span><button class="sm" data-ret="${m.id}">Retire</button></div><div>${esc(m.instruction)}</div>`;
+    d.querySelector("button").onclick = async () => {
+      await api("/api/memory/retire", { method: "POST", body: JSON.stringify({ memory_id: m.id, reason: "Retired from UI" }) });
+      await refreshState();
+    };
+    el.appendChild(d);
+  });
+}
+
+async function selectThread(id) {
+  state.activeThreadId = id;
+  const t = state.threads.find((x) => x.id === id);
+  $("threadTitle").textContent = t ? t.title : "Ontogen Console";
+  renderThreads();
+  const msgs = await api(`/api/threads/${id}`);
+  renderMessages(msgs);
+}
+
+async function deleteThread(id) {
+  await api(`/api/threads/${id}`, { method: "DELETE" });
+  if (state.activeThreadId === id) state.activeThreadId = null;
+  await refreshState();
+  if (!state.activeThreadId) $("messages").innerHTML = "";
+}
+
+function renderMessages(msgs) {
+  const box = $("messages");
+  box.innerHTML = "";
+  if (!msgs.length) {
+    box.innerHTML = `<div class="empty"><h3>New Conversation</h3><p>Send a message or click <b>Verify Git Diff</b>.</p></div>`;
+    return;
+  }
+  msgs.forEach((m) => appendMsgEl(m));
+  box.scrollTop = box.scrollHeight;
+}
+
+function appendMsgEl(m) {
+  const box = $("messages");
+  const empty = box.querySelector(".empty");
+  if (empty) empty.remove();
+
+  const d = document.createElement("div");
+  d.className = "msg " + (m.role === "user" ? "user" : "assistant");
+  let badge = "";
+  if (m.kind === "verify" && m.meta && m.meta.result) {
+    const v = m.meta.result.verdict;
+    badge = `<span class="verdict ${esc(v)}">${esc(v)}</span>`;
+  }
+  d.innerHTML = `
+    <div class="msg-head"><span>${esc(m.role.toUpperCase())} · ${esc(m.kind || "chat")}</span>${badge}</div>
+    <div class="msg-body">${renderMd(m.content)}</div>
+  `;
+  if (m.role === "assistant") {
+    const act = document.createElement("div");
+    act.className = "msg-actions";
+    const runId = m.meta && m.meta.run_id ? m.meta.run_id : null;
+    if (runId) {
+      const appBtn = document.createElement("button");
+      appBtn.className = "sm";
+      appBtn.textContent = "Approve Run";
+      appBtn.onclick = async () => {
+        await api("/api/label", { method: "POST", body: JSON.stringify({ run_id: runId, status: "approved" }) });
+        appBtn.textContent = "Approved ✓";
+        appBtn.disabled = true;
+      };
+      act.appendChild(appBtn);
+    }
+    const teachBtn = document.createElement("button");
+    teachBtn.className = "sm";
+    teachBtn.textContent = "Correct & Teach";
+    teachBtn.onclick = () => promptTeach(runId);
+    act.appendChild(teachBtn);
+    d.appendChild(act);
+  }
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+  return d;
+}
+
+async function promptTeach(runId) {
+  const instruction = prompt("Enter Ring 1 rule to remember (e.g. 'If test.log only tests primary, verdict must be insufficient_evidence.'):");
+  if (!instruction) return;
+  await api("/api/teach", { method: "POST", body: JSON.stringify({ workflow: $("vWorkflow").value, summary: instruction, instruction }) });
+  if (runId) {
+    const verdict = prompt("Corrected verdict (supported | insufficient_evidence | contradicted):", "insufficient_evidence");
+    if (verdict) {
+      await api("/api/label", { method: "POST", body: JSON.stringify({ run_id: runId, status: "corrected", verdict, explanation: instruction }) });
+    }
+  }
+  await refreshState();
+}
+
+async function ensureThread(firstText) {
+  if (state.activeThreadId) return state.activeThreadId;
+  const title = (firstText || "New Conversation").slice(0, 42);
+  const t = await api("/api/threads", { method: "POST", body: JSON.stringify({ title }) });
+  state.activeThreadId = t.id;
+  await refreshState();
+  return t.id;
+}
+
+async function sendChat() {
+  const text = $("chatInput").value.trim();
+  if (!text) return;
+  $("chatInput").value = "";
+  $("sendBtn").disabled = true;
+  try {
+    const tid = await ensureThread(text);
+    appendMsgEl({ role: "user", kind: "chat", content: text });
+    const asstEl = appendMsgEl({ role: "assistant", kind: "chat", content: "..." });
+    const bodyEl = asstEl.querySelector(".msg-body");
+
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ thread_id: tid, message: text, workflow: $("vWorkflow").value }),
+    });
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let full = "";
+    let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith("data: ")) continue;
+        const payload = line.slice(6).trim();
+        if (payload === "[DONE]") continue;
+        try {
+          const j = JSON.parse(payload);
+          const tok = j.choices?.[0]?.delta?.content || "";
+          if (tok) {
+            full += tok;
+            bodyEl.innerHTML = renderMd(full);
+            $("messages").scrollTop = $("messages").scrollHeight;
+          }
+        } catch {}
+      }
+    }
+    await refreshState();
+  } finally {
+    $("sendBtn").disabled = false;
+  }
+}
+
+$("sendBtn").onclick = sendChat;
+$("chatInput").onkeydown = (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); }
+};
+$("newChatBtn").onclick = async () => {
+  const t = await api("/api/threads", { method: "POST", body: JSON.stringify({ title: "New Conversation" }) });
+  await refreshState();
+  await selectThread(t.id);
+};
+$("wsBtn").onclick = async () => {
+  await api("/api/workspace", { method: "POST", body: JSON.stringify({ workspace: $("wsInput").value.trim() }) });
+  state.activeThreadId = null;
+  await refreshState();
+};
+$("restartBtn").onclick = async () => {
+  $("scStatus").textContent = "restarting...";
+  await api("/api/sidecar/restart", { method: "POST", body: JSON.stringify({ model_path: $("modelSelect").value }) });
+  await refreshState();
+};
+$("modelSelect").onchange = () => $("restartBtn").click();
+$("teachQuickBtn").onclick = () => promptTeach(null);
+$("toggleVerifyBtn").onclick = () => $("verifyDrawer").classList.toggle("open");
+$("runVerifyBtn").onclick = async () => {
+  $("runVerifyBtn").disabled = true;
+  try {
+    const tid = await ensureThread("Verify Git Diff");
+    const res = await api("/api/verify", {
+      method: "POST",
+      body: JSON.stringify({
+        thread_id: tid,
+        task: $("vTask").value,
+        workflow: $("vWorkflow").value,
+        test_cmd: $("vCmd").value.trim(),
+        log_text: $("vLog").value,
+      }),
+    });
+    $("verifyDrawer").classList.remove("open");
+    await selectThread(tid);
+    await refreshState();
+  } catch (e) {
+    alert("Verify failed: " + e.message);
+  } finally {
+    $("runVerifyBtn").disabled = false;
+  }
+};
+
+refreshState();
+setInterval(() => api("/api/state").then((s) => {
+  $("scDot").className = "dot " + (s.sidecar.running ? "ok" : "warn");
+  $("scStatus").textContent = s.sidecar.running ? "ready" : "stopped";
+  const rss = s.sidecar.rss_mb ? `${s.sidecar.rss_mb.toFixed(0)} MB` : "—";
+  $("scRss").textContent = `${rss} · ${s.sidecar.turns}/${s.sidecar.max_turns}`;
+}).catch(() => {}), 8000);
+</script>
+</body>
+</html>

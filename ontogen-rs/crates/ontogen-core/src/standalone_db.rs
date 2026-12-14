@@ -90,6 +90,21 @@ pub fn ensure_standalone_schema(db: &Connection) -> Result<()> {
             notes TEXT,
             PRIMARY KEY (session_id, case_id)
         );
+        CREATE TABLE IF NOT EXISTS chat_threads (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS chat_messages (
+            id TEXT PRIMARY KEY,
+            thread_id TEXT NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'chat',
+            meta_json TEXT,
+            created_at TEXT NOT NULL
+        );
         PRAGMA user_version = 2;",
     )?;
     Ok(())
@@ -461,4 +476,112 @@ pub fn select_active_memories(
         .collect();
 
     Ok((selected, conflicts))
+}
+
+fn now_iso() -> String {
+    Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true)
+}
+
+pub fn create_chat_thread(ws: &Path, title: &str) -> Result<Value> {
+    let conn = open_standalone_rw(ws)?;
+    let id = format!("thr-{}", &Uuid::new_v4().simple().to_string()[..12]);
+    let ts = now_iso();
+    let t = if title.trim().is_empty() { "New Conversation" } else { title.trim() };
+    conn.execute(
+        "INSERT INTO chat_threads (id, title, created_at, updated_at) VALUES (?1, ?2, ?3, ?4)",
+        (&id, t, &ts, &ts),
+    )?;
+    Ok(json!({ "id": id, "title": t, "created_at": ts, "updated_at": ts }))
+}
+
+pub fn list_chat_threads(ws: &Path) -> Result<Vec<Value>> {
+    let Some(conn) = open_standalone_ro(ws)? else {
+        return Ok(vec![]);
+    };
+    let mut stmt = conn.prepare(
+        "SELECT id, title, created_at, updated_at FROM chat_threads ORDER BY updated_at DESC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(json!({
+            "id": r.get::<_, String>(0)?,
+            "title": r.get::<_, String>(1)?,
+            "created_at": r.get::<_, String>(2)?,
+            "updated_at": r.get::<_, String>(3)?,
+        }))
+    })?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(r?);
+    }
+    Ok(out)
+}
+
+pub fn get_chat_messages(ws: &Path, thread_id: &str) -> Result<Vec<Value>> {
+    let Some(conn) = open_standalone_ro(ws)? else {
+        return Ok(vec![]);
+    };
+    let mut stmt = conn.prepare(
+        "SELECT id, thread_id, role, content, kind, meta_json, created_at
+         FROM chat_messages WHERE thread_id = ?1 ORDER BY created_at ASC, rowid ASC",
+    )?;
+    let rows = stmt.query_map([thread_id], |r| {
+        let meta_s: Option<String> = r.get(5)?;
+        let meta: Value = meta_s
+            .as_deref()
+            .and_then(|s| serde_json::from_str(s).ok())
+            .unwrap_or(Value::Null);
+        Ok(json!({
+            "id": r.get::<_, String>(0)?,
+            "thread_id": r.get::<_, String>(1)?,
+            "role": r.get::<_, String>(2)?,
+            "content": r.get::<_, String>(3)?,
+            "kind": r.get::<_, String>(4)?,
+            "meta": meta,
+            "created_at": r.get::<_, String>(6)?,
+        }))
+    })?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(r?);
+    }
+    Ok(out)
+}
+
+pub fn append_chat_message(
+    ws: &Path,
+    thread_id: &str,
+    role: &str,
+    content: &str,
+    kind: &str,
+    meta: Option<&Value>,
+) -> Result<Value> {
+    let conn = open_standalone_rw(ws)?;
+    let id = format!("msg-{}", &Uuid::new_v4().simple().to_string()[..12]);
+    let ts = now_iso();
+    let meta_s = meta.map(|v| v.to_string());
+    conn.execute(
+        "INSERT INTO chat_messages (id, thread_id, role, content, kind, meta_json, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        (&id, thread_id, role, content, kind, &meta_s, &ts),
+    )?;
+    conn.execute(
+        "UPDATE chat_threads SET updated_at = ?1 WHERE id = ?2",
+        (&ts, thread_id),
+    )?;
+    Ok(json!({
+        "id": id,
+        "thread_id": thread_id,
+        "role": role,
+        "content": content,
+        "kind": kind,
+        "meta": meta.cloned().unwrap_or(Value::Null),
+        "created_at": ts,
+    }))
+}
+
+pub fn delete_chat_thread(ws: &Path, thread_id: &str) -> Result<()> {
+    let conn = open_standalone_rw(ws)?;
+    conn.execute("DELETE FROM chat_messages WHERE thread_id = ?1", [thread_id])?;
+    conn.execute("DELETE FROM chat_threads WHERE id = ?1", [thread_id])?;
+    Ok(())
 }

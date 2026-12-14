@@ -200,6 +200,19 @@ enum Commands {
         #[arg(long, default_value = "8gb", help = "Hardware profile: auto, 8gb (1.5B), or 16gb (3B with 1.5B fallback)")]
         profile: String,
     },
+    #[command(about = "Launch the local Ontogen conversational & verification web UI")]
+    Ui {
+        #[arg(long, default_value_t = 8787)]
+        port: u16,
+        #[arg(long, default_value = "auto")]
+        profile: String,
+        #[arg(long)]
+        model: Option<PathBuf>,
+        #[arg(long)]
+        ui_dir: Option<PathBuf>,
+        #[arg(long)]
+        no_browser: bool,
+    },
     #[command(about = "Promote a recorded feedback correction into a scoped memory")]
     Remember {
         correction_id: String,
@@ -330,6 +343,25 @@ fn run(cli: Cli) -> Result<Value> {
     }
 
     let (workspace, source) = resolve_workspace(cli.workspace.as_deref())?;
+
+    if let Commands::Ui {
+        port,
+        profile,
+        model,
+        ui_dir,
+        no_browser,
+    } = cli.command
+    {
+        ontogen_core::ui_server::run_ui_server(
+            workspace,
+            port,
+            &profile,
+            model.as_deref(),
+            ui_dir,
+            !no_browser,
+        )?;
+        return Ok(serde_json::json!({ "status": "stopped" }));
+    }
 
     match &cli.command {
         Commands::Doctor { host } => return cmd_doctor(&workspace, source, host),
@@ -575,7 +607,8 @@ fn run(cli: Cli) -> Result<Value> {
         | Commands::Verify { .. }
         | Commands::Remember { .. }
         | Commands::Memory { .. }
-        | Commands::Eval { .. } => {
+        | Commands::Eval { .. }
+        | Commands::Ui { .. } => {
             unreachable!()
         }
     };

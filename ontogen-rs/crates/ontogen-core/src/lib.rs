@@ -8,6 +8,7 @@ pub mod recipe;
 pub mod sidecar;
 pub mod slicer;
 pub mod standalone_db;
+pub mod ui_server;
 pub mod verify;
 pub mod workspace;
 
@@ -356,5 +357,28 @@ mod tests {
         let res = resolve_profile_model("16gb", Some(&explicit)).unwrap();
         assert_eq!(res.effective, "16gb");
         assert!(res.fallback_note.is_none());
+    }
+
+    #[test]
+    fn test_chat_threads_and_ui_routes() {
+        use crate::standalone_db::{
+            append_chat_message, create_chat_thread, delete_chat_thread, get_chat_messages,
+            list_chat_threads,
+        };
+        let tmp = TempDir::new().unwrap();
+        let ws = tmp.path();
+        let thr = create_chat_thread(ws, "UI Test Thread").unwrap();
+        let tid = thr["id"].as_str().unwrap();
+        assert_eq!(list_chat_threads(ws).unwrap().len(), 1);
+
+        append_chat_message(ws, tid, "user", "hello", "chat", None).unwrap();
+        append_chat_message(ws, tid, "assistant", "hi there", "chat", None).unwrap();
+        let msgs = get_chat_messages(ws, tid).unwrap();
+        assert_eq!(msgs.len(), 2);
+        assert_eq!(msgs[0]["role"], "user");
+        assert_eq!(msgs[1]["content"], "hi there");
+
+        delete_chat_thread(ws, tid).unwrap();
+        assert_eq!(list_chat_threads(ws).unwrap().len(), 0);
     }
 }

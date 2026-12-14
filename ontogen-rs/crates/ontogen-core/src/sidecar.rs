@@ -212,7 +212,7 @@ pub fn verify_sidecar_manifest(bin: &Path, model: &Path) -> Result<()> {
     Ok(())
 }
 
-fn find_sidecar_asset(rel: &str) -> Result<PathBuf> {
+pub fn find_sidecar_asset(rel: &str) -> Result<PathBuf> {
     if let Ok(dir) = std::env::var("ONTOGEN_SIDECAR_DIR") {
         let cand = PathBuf::from(dir).join(rel);
         if cand.is_file() {
