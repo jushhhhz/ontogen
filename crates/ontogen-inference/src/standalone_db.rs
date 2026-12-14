@@ -451,6 +451,7 @@ pub fn select_active_memories(
     workspace: &Path,
     workflow: &str,
     changed_paths: &[String],
+    target_paths: &[String],
     max_chars: usize,
     memory_override: Option<&str>,
     override_path: Option<&str>,
@@ -459,7 +460,7 @@ pub fn select_active_memories(
         return Err(OntogenError::new("Override path requires a memory override."));
     }
     let mut seen = std::collections::BTreeSet::new();
-    let targets: Vec<String> = changed_paths.iter().map(|path| path.replace('\\', "/"))
+    let targets: Vec<String> = target_paths.iter().map(|path| path.replace('\\', "/"))
         .filter(|path| seen.insert(path.clone())).collect();
     let override_path = override_path.map(|path| path.replace('\\', "/"));
     let Some(db) = open_standalone_ro(workspace)? else {

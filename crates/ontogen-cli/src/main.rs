@@ -266,6 +266,9 @@ enum VerifySubcommand {
         workflow: String,
         #[arg(long, num_args = 0..)]
         changed: Vec<String>,
+        /// Output path for keyed memory decisions. Repeat for multiple outputs.
+        #[arg(long = "output-target", value_parser = clap::builder::NonEmptyStringValueParser::new())]
+        output_targets: Vec<String>,
         #[arg(long)]
         model: Option<PathBuf>,
         #[arg(long)]
@@ -303,6 +306,9 @@ enum VerifySubcommand {
         log: Option<PathBuf>,
         #[arg(long = "file")]
         files: Vec<PathBuf>,
+        /// Output path for keyed memory decisions. Repeat for multiple outputs.
+        #[arg(long = "output-target", value_parser = clap::builder::NonEmptyStringValueParser::new())]
+        output_targets: Vec<String>,
         #[arg(long)]
         model: Option<PathBuf>,
         #[arg(long)]
@@ -487,7 +493,7 @@ fn run(cli: Cli) -> Result<Value> {
             Some(VerifySubcommand::Behavioral { workflow, changed }) => {
                 cmd_verify_behavioral(&workspace, &workflow, changed.as_deref())
             }
-            Some(VerifySubcommand::Local { task, diff, log, files, workflow, changed, model, llama_bin, server_url, ctx_size, max_tokens, no_memory, memory_override, memory_override_path }) => {
+            Some(VerifySubcommand::Local { task, diff, log, files, workflow, changed, model, llama_bin, server_url, ctx_size, max_tokens, no_memory, memory_override, memory_override_path, output_targets }) => {
                 cmd_verify_local(
                     &workspace,
                     &workflow,
@@ -496,6 +502,7 @@ fn run(cli: Cli) -> Result<Value> {
                     log.as_deref(),
                     &files,
                     &changed,
+                    &output_targets,
                     model.as_deref(),
                     llama_bin.as_deref(),
                     server_url.as_deref(),
@@ -506,9 +513,12 @@ fn run(cli: Cli) -> Result<Value> {
                     memory_override_path.as_deref(),
                 )
             }
-            Some(VerifySubcommand::Hybrid { backend, workflow, changed, record_receipt, task, diff, log, files, model, llama_bin, server_url, ctx_size, max_tokens, no_memory, memory_override, memory_override_path }) => {
+            Some(VerifySubcommand::Hybrid { backend, workflow, changed, record_receipt, task, diff, log, files, model, llama_bin, server_url, ctx_size, max_tokens, no_memory, memory_override, memory_override_path, output_targets }) => {
                 if memory_override.is_some() && backend.as_deref() != Some("local") {
                     return Err(OntogenError::new("--memory-override requires --backend local in hybrid mode."));
+                }
+                if !output_targets.is_empty() && backend.as_deref() != Some("local") {
+                    return Err(OntogenError::new("--output-target requires --backend local in hybrid mode."));
                 }
                 let mech = cmd_verify_mechanical(&workspace, &workflow, changed.as_deref(), record_receipt)?;
                 let mech_ok = mech.get("all_mechanical_passed").and_then(|x| x.as_bool()).unwrap_or(false);
@@ -531,6 +541,7 @@ fn run(cli: Cli) -> Result<Value> {
                             log.as_deref(),
                             &files,
                             &ch,
+                            &output_targets,
                             model.as_deref(),
                             llama_bin.as_deref(),
                             server_url.as_deref(),

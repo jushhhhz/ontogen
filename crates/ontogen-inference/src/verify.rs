@@ -23,6 +23,7 @@ pub fn cmd_verify(
     log_path: Option<&Path>,
     file_paths: &[std::path::PathBuf],
     changed_paths: &[String],
+    output_targets: &[String],
     model_arg: Option<&Path>,
     llama_bin_arg: Option<&Path>,
     server_url: Option<&str>,
@@ -44,10 +45,15 @@ pub fn cmd_verify(
     if no_memory && (memory_override.is_some() || override_path.is_some()) {
         return Err(ontogen_core::error::OntogenError::new("Memory override cannot be combined with no-memory."));
     }
+    let target_paths = if output_targets.is_empty() {
+        changed_paths
+    } else {
+        output_targets
+    };
     let (memories, memory_conflicts) = if no_memory {
         (Vec::new(), Vec::new())
     } else {
-        select_active_memories(workspace, workflow, changed_paths, 1200, memory_override, override_path)?
+        select_active_memories(workspace, workflow, changed_paths, target_paths, 1200, memory_override, override_path)?
     };
     let mut seen = std::collections::BTreeSet::new();
     let memory_ids: Vec<String> = memories.iter().filter_map(|memory| {
@@ -261,6 +267,7 @@ Fix it using only exact [F#:L####] tags present in the artifacts.<|im_end|>\n<|i
             "memory_override": memory_override,
             "memory_override_path": override_path,
             "decision_targets": decision_targets,
+            "decision_target_source": if output_targets.is_empty() { "changed" } else { "output-target" },
             "snapshot_ms": snap["snapshot_ms"],
         },
         "result": result_json,
