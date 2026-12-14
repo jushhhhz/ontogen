@@ -449,3 +449,6 @@ fn witnessed_exclusion_is_bound_to_the_retraction() {
 
 #[path = "acceptance.rs"]
 mod acceptance;
+
+#[path = "preflight.rs"]
+mod preflight;
