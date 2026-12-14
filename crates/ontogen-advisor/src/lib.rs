@@ -101,7 +101,7 @@ pub fn assess_workspace(workspace_root: &Path, options: &AssessOptions) -> Resul
             evidence_state: EvidenceState::SupportedObservation,
             status: FindingStatus::Open,
             affected_locations: vec![c.doc_a.clone(), c.doc_b.clone()],
-            recommended_approach: "Mark the older document as `superseded` or consolidate into one authoritative spec.".to_string(),
+            recommended_approach: "Check the cited lines and scopes. Resolve incompatible constraints with the owner.".to_string(),
         });
     }
 

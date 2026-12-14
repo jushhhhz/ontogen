@@ -37,6 +37,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Run trusted unittest code on disposable Python-only copies, checking up to eight mutations.
+    Probe,
     Status {
         #[arg(long, default_value = DEFAULT_WORKFLOW)]
         workflow: String,
@@ -356,6 +358,7 @@ fn run(cli: Cli) -> Result<Value> {
     let (workspace, source) = resolve_workspace(cli.workspace.as_deref())?;
 
     match cmd {
+        Commands::Probe => Ok(ontogen_core::review::probe(&workspace)),
         Commands::Status { workflow, all_workflows, changed } => {
             let db = open_ro_registry(&workspace)?;
             cmd_status(&db, &workspace, &workflow, all_workflows, changed.as_deref())
@@ -599,7 +602,7 @@ fn main() -> ExitCode {
         }
         return ExitCode::SUCCESS;
     }
-    let verifying = matches!(&cli.command, Some(Commands::Verify(_)));
+    let verifying = matches!(&cli.command, Some(Commands::Verify(_) | Commands::Probe));
     match run(cli) {
         Ok(val) => {
             println!("{}", serde_json::to_string_pretty(&val).unwrap_or_else(|_| "{}".to_string()));

@@ -5,7 +5,7 @@ fn decision_precedence() {
     let cmd = json!({"id":"python-unittest","decision":"passed"});
     let run = &[cmd];
     let mut e = json!({"status":"assertions_observed","partial":false,"eligible_assertions":2,"negative_checks":1,"boundary_checks":1});
-    assert_eq!(confidence("passed", &e, run), "verified");
+    assert_eq!(confidence("passed", &e, run), "insufficient_evidence");
     assert_eq!(confidence("failed", &e, run), "failed");
     assert_eq!(confidence("passed", &e, &[]), "inconclusive");
     e["negative_checks"] = json!(0);

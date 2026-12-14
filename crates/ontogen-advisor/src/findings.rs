@@ -111,22 +111,35 @@ pub fn evaluate_adv1_findings(
     }
 
     let evidence = ontogen_core::review::inspect(&discovery.root);
+    if evidence["status"] == "smoke_only" {
+        out.push(make_finding(
+            "testing", "Only smoke checks observed",
+            "Test inspection found no meaningful behavioral assertion. Add a regression that fails against the starter and checks the exact returned value.".to_string(),
+            Priority::P2, EvidenceState::SuspectedRisk,
+            evidence["test_sources"].as_array().into_iter().flatten().filter_map(|p|p.as_str().map(String::from)).collect(), "Confirm discovery and run the regression on both versions.",
+        ));
+    }
     for (category, title) in [
+        ("implementation", "Declared integer differs from Python assignment"),
         ("layer", "Declared import boundary violated"),
         ("cycle", "Python import cycle detected"),
     ] {
-        if let Some(items) = evidence[category].as_array().filter(|v| !v.is_empty()) {
+        let field = if category == "cycle" { "cycle_edges" } else { category };
+        if let Some(items) = evidence[field].as_array().filter(|v| !v.is_empty()) {
             out.push(make_finding(
                 category,
                 title,
-                format!("Static Python imports: {}", evidence[category]),
+                format!("Static Python evidence ({category}): {}", evidence[field]),
                 Priority::P2,
                 EvidenceState::SuspectedRisk,
                 items
                     .iter()
-                    .filter_map(|v| v[0].as_str().map(String::from))
+                    .filter_map(|v| {
+                        let edge = if category=="cycle" { &v[0] } else { v };
+                        Some(format!("{}:{}",edge[0].as_str()?,edge[1].as_u64()?))
+                    })
                     .collect(),
-                "Review dependency direction and separate shared contracts.",
+                if category=="implementation" {"Check assignment, scope and runtime overrides against the cited specification."} else {"Review dependency direction and separate shared contracts."},
             ));
         }
     }

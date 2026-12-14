@@ -3,6 +3,20 @@ use serde_json::{Value, json};
 use std::path::Path;
 
 pub fn inspect(root: &Path) -> Value {
+    python_json(root, include_str!("review.py"), 8)
+}
+
+pub fn probe(root: &Path) -> Value {
+    let mut result = python_json(root, include_str!("probe.py"), 65);
+    if result.get("decision").is_none() {
+        return json!({"decision":"inconclusive","verification_confidence":"inconclusive","reason":"probe_unavailable"});
+    }
+    result["coverage_confirmed"] = json!(false);
+    result["scope"] = json!("enumerated Python mutations only");
+    result
+}
+
+fn python_json(root: &Path, script: &str, timeout: u64) -> Value {
     let Ok(root) = root.canonicalize() else {
         return json!({"status":"unassessed","partial":true});
     };
@@ -13,7 +27,7 @@ pub fn inspect(root: &Path) -> Value {
             time::{Duration, Instant},
         };
         let mut child = cmd
-            .args(["-I", "-S", "-B", "-c", include_str!("review.py")])
+            .args(["-I", "-S", "-B", "-c", script])
             .arg(root)
             .current_dir(std::env::temp_dir())
             .stdout(Stdio::piped())
@@ -33,7 +47,7 @@ pub fn inspect(root: &Path) -> Value {
                 }
                 break;
             }
-            if start.elapsed() > Duration::from_secs(8) {
+            if start.elapsed() > Duration::from_secs(timeout) {
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(std::io::Error::other("analysis timeout"));
@@ -69,6 +83,10 @@ pub fn guidance(root: &Path, conn: &Connection, wf: &str) -> Value {
                 ["json", "nan", "numeric", "literal"]
             } else if tip.contains("iterator") {
                 ["iterator", "empty", "last", "endpoint"]
+            } else if tip.contains("Unicode") {
+                ["unicode","casefold","collision","spelling"]
+            } else if tip.contains("tombstones") {
+                ["revision","ordering","tombstone","tie"]
             } else {
                 ["path", "root", "separator", "slash"]
             };
@@ -87,6 +105,8 @@ pub fn guidance(root: &Path, conn: &Connection, wf: &str) -> Value {
             .map(|(n, t)| json!({"count":n,"check":t}))
             .collect::<Vec<_>>()
     );
+    evidence["execution_evidence"] = json!("not_measured");
+    evidence["next_step"] = json!("Inspect gaps. For trusted stdlib Python projects run ontogen probe to measure mutation detection.");
     evidence["coverage_confirmed"] = json!(false);
     evidence
 }
@@ -103,11 +123,6 @@ pub fn confidence(decision: &str, e: &Value, results: &[Value]) -> &'static str 
     {
         return "inconclusive";
     }
-    if e["eligible_assertions"].as_u64().unwrap_or(0) < 2
-        || e["negative_checks"].as_u64().unwrap_or(0) == 0
-        || e["boundary_checks"].as_u64().unwrap_or(0) == 0
-    {
-        return "insufficient_evidence";
-    }
-    "verified"
+    // Passing static checks cannot establish detection of changed behavior.
+    "insufficient_evidence"
 }

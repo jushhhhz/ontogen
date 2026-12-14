@@ -33,6 +33,9 @@ fn value(s: &str) -> Value {
 }
 #[derive(Debug)]
 struct Rule {
+    condition: Option<String>,
+    except: Option<String>,
+    fallback: bool,
     op: String,
     v: Value,
     line: usize,
@@ -67,6 +70,40 @@ fn incompatible(a: &Rule, b: &Rule) -> bool {
         && y.starts_with('<')
         && (ord.is_gt() || ord.is_eq() && (x == ">" || y == "<"))
 }
+// Explicit guards denote mutually exclusive modes within a scope.
+// A default applies only where no more specific requirement governs the key.
+fn overlap(a: &Rule, b: &Rule) -> bool {
+    if a.fallback != b.fallback {
+        return false;
+    }
+    match (&a.condition, &b.condition) {
+        (Some(x), Some(y)) => x == y,
+        (Some(x), None) => b.except.as_ref() != Some(x),
+        (None, Some(y)) => a.except.as_ref() != Some(y),
+        _ => true,
+    }
+}
+
+// The only pairwise-compatible empty intersection for real-valued bounds
+// and point exclusions has a closed singleton with its sole value excluded.
+fn excluded_point<'a>(prior: &'a [Rule], rule: &Rule) -> Option<(&'a Rule, &'a Rule)> {
+    if !matches!(rule.v, Value::Number(..)) || !matches!(rule.op.as_str(), ">=" | "<=" | "!=") {
+        return None;
+    }
+    let mut related = prior.iter().filter(|p| {
+        p.v == rule.v
+            && overlap(p, rule)
+            && p.op != rule.op
+            && matches!(p.op.as_str(), ">=" | "<=" | "!=")
+    });
+    while let Some(a) = related.next() {
+        if let Some(b) = related.clone().find(|b| b.op != a.op && overlap(a, b)) {
+            return Some((a, b));
+        }
+    }
+    None
+}
+
 pub fn conflicts(root: &Path, index: &SpecificationIndex) -> Vec<SpecConflict> {
     let mut groups: BTreeMap<_, Vec<Rule>> = BTreeMap::new();
     let mut out = vec![];
@@ -90,6 +127,33 @@ pub fn conflicts(root: &Path, index: &SpecificationIndex) -> Vec<SpecConflict> {
                 .join(" ");
             if let Some(v) = s.strip_prefix("scope:") {
                 scope = v.trim().to_string();
+                continue;
+            }
+            let fallback = s.starts_with("default: ");
+            if fallback {
+                s = s[9..].to_owned();
+            }
+            let condition = if let Some(rest) = s.strip_prefix("if ") {
+                let Some((guard, body)) = rest.split_once(',') else {
+                    continue;
+                };
+                let mode = guard.trim().to_owned();
+                s = body.trim().to_owned();
+                Some(mode)
+            } else {
+                None
+            };
+            let except = if let Some((body, exception)) = s.split_once(" except ") {
+                if condition.is_some() {
+                    continue;
+                }
+                let value = exception.trim().to_owned();
+                s = body.trim().to_owned();
+                Some(value)
+            } else {
+                None
+            };
+            if s.contains(" unless ") || s.contains(" if ") {
                 continue;
             }
             s = s.replace("shall ", "must ");
@@ -116,6 +180,9 @@ pub fn conflicts(root: &Path, index: &SpecificationIndex) -> Vec<SpecConflict> {
                 continue;
             }
             let rule = Rule {
+                condition,
+                except,
+                fallback,
                 op: op.into(),
                 v: value(val),
                 line: i + 1,
@@ -127,9 +194,17 @@ pub fn conflicts(root: &Path, index: &SpecificationIndex) -> Vec<SpecConflict> {
             let prior = groups
                 .entry((doc.kind.clone(), scope.clone(), key.to_string()))
                 .or_default();
-            if let Some(prev) = prior.iter().find(|p| incompatible(p, &rule)) {
+            let conflict = prior
+                .iter()
+                .find(|p| overlap(p, &rule) && incompatible(p, &rule))
+                .map(|a| (a, None))
+                .or_else(|| excluded_point(prior, &rule).map(|(a, b)| (a, Some(b))));
+            if let Some((prev, third)) = conflict {
+                let detail = third
+                    .map(|r| format!(" and {} line {}", r.path, r.line))
+                    .unwrap_or_default();
                 let hash = Sha256::digest(format!(
-                    "{}:{}:{}:{}:{}:{}",
+                    "{}:{}:{}:{}:{}:{}{detail}",
                     prev.path, prev.line, doc.path, rule.line, scope, key
                 ));
                 out.push(SpecConflict {
@@ -138,7 +213,7 @@ pub fn conflicts(root: &Path, index: &SpecificationIndex) -> Vec<SpecConflict> {
                     doc_a: prev.path.clone(),
                     doc_b: doc.path.clone(),
                     summary: format!(
-                        "Incompatible {key} constraints in {} line {} and {} line {}",
+                        "Incompatible {key} constraints in {} line {} and {} line {}{detail}",
                         prev.path, prev.line, doc.path, rule.line
                     ),
                 });
@@ -151,11 +226,18 @@ pub fn conflicts(root: &Path, index: &SpecificationIndex) -> Vec<SpecConflict> {
 #[test]
 fn comparisons() {
     let r = |op: &str, v: &str| Rule {
+        condition: None,
+        except: None,
+        fallback: false,
         op: op.into(),
         v: value(v),
         line: 1,
         path: String::new(),
     };
+    assert!(excluded_point(&[r(">=", "1 s"), r("!=", "1000 ms")], &r("<=", "1 s")).is_some());
+    let mut fallback = r("=", "1");
+    fallback.fallback = true;
+    assert!(!overlap(&fallback, &r("=", "2")));
     assert!(incompatible(&r(">", "1 s"), &r("<=", "1000 ms")));
     assert!(!incompatible(&r(">=", "1 s"), &r("<=", "1000 ms")));
     assert!(incompatible(&r("!=", "enabled"), &r("=", "enabled")));
