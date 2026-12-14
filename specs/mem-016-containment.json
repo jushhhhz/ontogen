@@ -1,5 +1,5 @@
 {
-  "phase": "44H.6C",
+  "phase": "44H.6C.1",
   "status": "proposed",
   "implementation": "held",
   "verification": "not_run",
@@ -12,129 +12,563 @@
   "cases": [
     {
       "id": "A1",
-      "outcome": "registry_only",
-      "reason": "isolated_registry",
-      "setup": "Use a separate empty workspace root without .ontogen and a pinned valid v2 backup.",
-      "expected": "Reopen in a fresh process. Compare schema, ordered events, count and digest. Verify all exclusions and no standalone store. Repeat must refuse."
+      "assertion": "Fresh process verifies ordered events, count, schema and digest, no standalone creation and explicit exclusions on success. Repeat preserves the winner.",
+      "subcases": [
+        {
+          "id": "A1.1",
+          "stimulus": "Valid v2 backup and explicit empty root",
+          "outcome": "registry_only",
+          "reason": "isolated_registry"
+        },
+        {
+          "id": "A1.2",
+          "stimulus": "Explicit empty child of an existing project, parent unchanged",
+          "outcome": "registry_only",
+          "reason": "isolated_registry"
+        },
+        {
+          "id": "A1.3",
+          "stimulus": "Repeat after confirmed creation",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A1.4",
+          "stimulus": "Ordinary CLI backup round trip under the contract protocol",
+          "outcome": "registry_only",
+          "reason": "isolated_registry"
+        }
+      ]
     },
     {
       "id": "A2",
-      "outcome": "refused",
-      "reason": "destination_exists",
-      "setup": "Use a populated registry with an identical candidate, then a different candidate. Also try an empty .ontogen directory and unknown contents.",
-      "expected": "Preserve every original entry. No safety backup, temp file or replacement even for identical bytes."
+      "assertion": "Preserve original entries byte for byte. No safety backup, temporary file or replacement.",
+      "subcases": [
+        {
+          "id": "A2.1",
+          "stimulus": "Identical populated registry",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A2.2",
+          "stimulus": "Different populated registry",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A2.3",
+          "stimulus": "Empty .ontogen directory",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A2.4",
+          "stimulus": "Unknown .ontogen contents",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A2.5",
+          "stimulus": "Regular file named .ontogen",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A2.6",
+          "stimulus": "Unrelated file only in recovery root",
+          "outcome": "refused",
+          "reason": "recovery_root_not_empty"
+        }
+      ]
     },
     {
       "id": "A3",
-      "outcome": "refused",
-      "reason": "destination_exists",
-      "setup": "MEM-016. Save T0 outside the workspace. Add T1 feedback and a dependent active memory. Request T0 in place.",
-      "expected": "Reopen and verify the same T1 origin, active memory, decision and selection. No new orphan."
+      "assertion": "Reopen and verify T1 feedback, active memory, decision and selection. No new orphan.",
+      "subcases": [
+        {
+          "id": "A3.1",
+          "stimulus": "T0 backup and dependent active T1 memory",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A3.2",
+          "stimulus": "Same T1 with omitted digest",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        }
+      ]
     },
     {
       "id": "A4",
-      "outcome": "refused",
-      "reason": "destination_exists",
-      "setup": "Leave only standalone.sqlite3 in .ontogen with an active memory and no registry.",
-      "expected": "Preserve the store and report refusal without synthesizing a registry or feedback."
+      "assertion": "No registry or feedback synthesized. Standalone unchanged.",
+      "subcases": [
+        {
+          "id": "A4.1",
+          "stimulus": "Standalone only with active memory",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A4.2",
+          "stimulus": "Standalone only with no rows",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        }
+      ]
     },
     {
       "id": "A5",
-      "outcome": "refused",
-      "reason": "destination_exists",
-      "setup": "Retire every memory before requesting the older registry.",
-      "expected": "Preserve retirement fields, origin history and zero effective selections."
+      "assertion": "Retirement fields, origin history and zero effective selections preserved.",
+      "subcases": [
+        {
+          "id": "A5.1",
+          "stimulus": "Retired-only history",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A5.2",
+          "stimulus": "Retired-only history with identical candidate",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        }
+      ]
     },
     {
       "id": "A6",
-      "outcome": "refused",
-      "reason": "destination_exists",
-      "setup": "Retain historical runs with memory references and no active selections.",
-      "expected": "Preserve run references and evidence bytes. No inference or artifact regeneration."
+      "assertion": "Run references and evidence bytes preserved without inference or regeneration.",
+      "subcases": [
+        {
+          "id": "A6.1",
+          "stimulus": "Historical run references retired memory",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "A6.2",
+          "stimulus": "Historical run evidence without active memories or registry",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        }
+      ]
     },
     {
       "id": "B1",
-      "outcome": "refused",
-      "reason": "unsupported_schema",
-      "setup": "Use separate candidates with future and legacy user_version values.",
-      "expected": "Refuse both without a schema initializer, migration, or destination creation."
+      "assertion": "No initializer, migration or destination creation.",
+      "subcases": [
+        {
+          "id": "B1.1",
+          "stimulus": "Future version",
+          "outcome": "refused",
+          "reason": "unsupported_schema"
+        },
+        {
+          "id": "B1.2",
+          "stimulus": "Legacy version",
+          "outcome": "refused",
+          "reason": "unsupported_schema"
+        }
+      ]
     },
     {
       "id": "B2",
-      "outcome": "refused",
-      "reason": "invalid_candidate",
-      "setup": "Try truncated bytes with their own digest, then valid bytes with a mismatched or missing expected digest.",
-      "expected": "Reject each input before publication. Do not reveal paths or supplied digests."
+      "assertion": "No publication or disclosure of paths and digest values.",
+      "subcases": [
+        {
+          "id": "B2.1",
+          "stimulus": "Pinned truncated bytes",
+          "outcome": "refused",
+          "reason": "invalid_candidate"
+        },
+        {
+          "id": "B2.2",
+          "stimulus": "Valid backup with incorrect 64-hex pin",
+          "outcome": "refused",
+          "reason": "digest_mismatch"
+        },
+        {
+          "id": "B2.3",
+          "stimulus": "Omitted pin",
+          "outcome": "refused",
+          "reason": "digest_required"
+        },
+        {
+          "id": "B2.4",
+          "stimulus": "Wrong length",
+          "outcome": "refused",
+          "reason": "invalid_digest"
+        },
+        {
+          "id": "B2.5",
+          "stimulus": "Nonhex character in 64 characters",
+          "outcome": "refused",
+          "reason": "invalid_digest"
+        },
+        {
+          "id": "B2.6",
+          "stimulus": "Explicit empty value",
+          "outcome": "refused",
+          "reason": "invalid_digest"
+        }
+      ]
     },
     {
       "id": "B3",
-      "outcome": "refused",
-      "reason": "invalid_candidate",
-      "setup": "Supply a valid SQLite v2 file without events, then one with missing required columns or invalid constraints.",
-      "expected": "Reject structural impostors even if SQLite integrity succeeds."
+      "assertion": "Reject each pinned structural impostor even if SQLite integrity succeeds.",
+      "subcases": [
+        {
+          "id": "B3.1",
+          "stimulus": "Missing events",
+          "outcome": "refused",
+          "reason": "invalid_candidate"
+        },
+        {
+          "id": "B3.2",
+          "stimulus": "Required column missing",
+          "outcome": "refused",
+          "reason": "invalid_candidate"
+        },
+        {
+          "id": "B3.3",
+          "stimulus": "Wrong constraints",
+          "outcome": "refused",
+          "reason": "invalid_candidate"
+        },
+        {
+          "id": "B3.4",
+          "stimulus": "Required index missing",
+          "outcome": "refused",
+          "reason": "invalid_candidate"
+        }
+      ]
     },
     {
       "id": "B4",
-      "outcome": "refused",
-      "reason": "uncertain_state",
-      "setup": "Supply committed WAL-only changes, a WAL header without sidecars, SHM alone and a rollback journal beside separate candidates.",
-      "expected": "Never checkpoint, discard sidecars or read an incomplete main file as the backup. Destination-side equivalents must refuse as occupied."
+      "assertion": "No checkpoint, cleanup or change to main or sidecar bytes.",
+      "subcases": [
+        {
+          "id": "B4.1",
+          "stimulus": "Candidate with committed WAL-only change",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B4.2",
+          "stimulus": "WAL header without sidecars",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B4.3",
+          "stimulus": "SHM alone",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B4.4",
+          "stimulus": "Rollback journal beside candidate",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B4.5",
+          "stimulus": "Destination has only a WAL sidecar inside .ontogen",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "B4.6",
+          "stimulus": "Destination has only SHM inside .ontogen",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "B4.7",
+          "stimulus": "Destination has only a rollback journal inside .ontogen",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        }
+      ]
     },
     {
       "id": "B5",
-      "outcome": "refused",
-      "reason": "uncertain_state",
-      "setup": "Inject permission denial on destination lookup and repeat with a dangling link, redirected parent and unsupported reservation primitive.",
-      "expected": "No follow-through to an alias. Never interpret inspection failure as absence."
+      "assertion": "Do not follow an alias, initialize missing roots or write into discovered workspaces.",
+      "subcases": [
+        {
+          "id": "B5.1",
+          "stimulus": "Permission denied during destination lookup",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B5.2",
+          "stimulus": "Dangling recovery root link",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B5.3",
+          "stimulus": "Redirected parent before canonicalization",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B5.4",
+          "stimulus": "Unsupported atomic primitive",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B5.5",
+          "stimulus": "Implicit Ontogen discovery",
+          "outcome": "refused",
+          "reason": "workspace_required"
+        },
+        {
+          "id": "B5.6",
+          "stimulus": "Implicit Git discovery",
+          "outcome": "refused",
+          "reason": "workspace_required"
+        },
+        {
+          "id": "B5.7",
+          "stimulus": "Current directory fallback",
+          "outcome": "refused",
+          "reason": "workspace_required"
+        },
+        {
+          "id": "B5.8",
+          "stimulus": "Dangling .ontogen entry under trusted root",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "B5.9",
+          "stimulus": "Parent identity changes before commit",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B5.10",
+          "stimulus": "Cross-volume staging",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B5.11",
+          "stimulus": "Candidate aliases destination through a link",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B5.12",
+          "stimulus": "Unqualified volume",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "B5.13",
+          "stimulus": "Missing root",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        }
+      ]
     },
     {
       "id": "B6",
-      "outcome": "refused",
-      "reason": "destination_exists",
-      "setup": "Repeat A3 with --no-safety-backup, with and without a correct digest. Repeat A1 with the flag and correct digest.",
-      "expected": "Protected cases still refuse before any backup. Fresh positive control still lists registry_only exclusions."
+      "assertion": "The flag cannot bypass the destination guard. Positive control returns full exclusions.",
+      "subcases": [
+        {
+          "id": "B6.1",
+          "stimulus": "A3 with flag and correct digest",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "B6.2",
+          "stimulus": "A3 with flag and no digest",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "B6.3",
+          "stimulus": "A1 with flag and correct digest",
+          "outcome": "registry_only",
+          "reason": "isolated_registry"
+        },
+        {
+          "id": "B6.4",
+          "stimulus": "A3 with flag and malformed digest",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        }
+      ]
     },
     {
       "id": "C1",
-      "outcome": "refused",
-      "reason": "destination_raced",
-      "setup": "Pause after observing absence. Initialize .ontogen via another CLI process before reservation.",
-      "expected": "Preserve initializer state and permit no second owner. Compare against the writer-only control."
+      "assertion": "Compare with initializer-only state. No second owner.",
+      "subcases": [
+        {
+          "id": "C1.1",
+          "stimulus": "CLI initializes after admission",
+          "outcome": "refused",
+          "reason": "destination_raced"
+        },
+        {
+          "id": "C1.2",
+          "stimulus": "Writer creates empty .ontogen before reservation",
+          "outcome": "refused",
+          "reason": "destination_raced"
+        }
+      ]
     },
     {
       "id": "C2",
-      "outcome": "refused",
-      "reason": "candidate_changed",
-      "setup": "Pause between validation and staging. Substitute another valid image with equal schema and row count, then test an in-place content edit.",
-      "expected": "Detect changed identity or bytes before commit. Never attest the first digest for the second image."
+      "assertion": "No target before seal on change. After seal publish only the original pinned bytes.",
+      "subcases": [
+        {
+          "id": "C2.1",
+          "stimulus": "Substitute equal-count valid source after initial pin",
+          "outcome": "refused",
+          "reason": "candidate_changed"
+        },
+        {
+          "id": "C2.2",
+          "stimulus": "Edit bytes during capture",
+          "outcome": "refused",
+          "reason": "candidate_changed"
+        },
+        {
+          "id": "C2.3",
+          "stimulus": "Substitute identical bytes under another file identity before seal",
+          "outcome": "refused",
+          "reason": "candidate_changed"
+        },
+        {
+          "id": "C2.4",
+          "stimulus": "Change original only after verified staging seal",
+          "outcome": "registry_only",
+          "reason": "isolated_registry"
+        }
+      ]
     },
     {
       "id": "C3",
-      "outcome": "refused",
-      "reason": "destination_raced",
-      "setup": "Pause immediately after the final observation. Have a writer create .ontogen and standalone state before publication.",
-      "expected": "Atomic create-if-absent must lose to the writer. Verify the complete writer image and zero restore effects."
+      "assertion": "Compare to writer-only state. Zero restore effects.",
+      "subcases": [
+        {
+          "id": "C3.1",
+          "stimulus": "Late writer creates standalone state after final observation",
+          "outcome": "refused",
+          "reason": "destination_raced"
+        },
+        {
+          "id": "C3.2",
+          "stimulus": "Late writer creates empty directory at final boundary",
+          "outcome": "refused",
+          "reason": "destination_raced"
+        }
+      ]
     },
     {
       "id": "C4",
-      "outcome": "contended",
-      "reason": "single_winner",
-      "setup": "Synchronize two processes with distinct valid pinned candidates at the same fresh target.",
-      "expected": "Exactly one registry_only success on a supported healthy filesystem. Loser refuses. Reopen one complete winner with its matching receipt."
+      "assertion": "One confirmed creation and one destination_raced refusal. Reopen exactly one complete winning image, correlate via private test evidence.",
+      "subcases": [
+        {
+          "id": "C4.1",
+          "stimulus": "Two distinct candidates synchronized after admission",
+          "outcome": "contended",
+          "reason": "single_winner"
+        },
+        {
+          "id": "C4.2",
+          "stimulus": "Two identical candidates synchronized after admission",
+          "outcome": "contended",
+          "reason": "single_winner"
+        }
+      ]
     },
     {
       "id": "C5",
-      "outcome": "interrupted",
-      "reason": "reconcile",
-      "setup": "Terminate a disposable child during private staging, immediately before commit and after commit before acknowledgment.",
-      "expected": "Before commit no target appears. After commit reopen one complete image. No invented success or automatic retry. Preserve ambiguous evidence for review."
+      "assertion": "No target before commit. After commit one complete image. No invented success or automatic retry. Preserve uncertain evidence for review.",
+      "subcases": [
+        {
+          "id": "C5.1",
+          "stimulus": "Kill during staging",
+          "outcome": "no_receipt",
+          "reason": "killed_before"
+        },
+        {
+          "id": "C5.2",
+          "stimulus": "Kill immediately before publication",
+          "outcome": "no_receipt",
+          "reason": "killed_before"
+        },
+        {
+          "id": "C5.3",
+          "stimulus": "Kill after publication before acknowledgment",
+          "outcome": "no_receipt",
+          "reason": "killed_after"
+        },
+        {
+          "id": "C5.4",
+          "stimulus": "Inject confirmation failure after publication with process alive",
+          "outcome": "indeterminate",
+          "reason": "reconciliation_required"
+        },
+        {
+          "id": "C5.5",
+          "stimulus": "Cooperative cancellation before commit",
+          "outcome": "refused",
+          "reason": "interrupted"
+        }
+      ]
     },
     {
       "id": "C6",
-      "outcome": "parity",
-      "reason": "core_guard",
-      "setup": "Invoke restore_registry directly and via CLI on independent A1, A3, B4 and B6 fixtures.",
-      "expected": "Equivalent dispositions, refusal reasons and preserved bytes. No unchecked entry point or option bypass."
+      "assertion": "Run each pair independently. Core and CLI must agree on disposition, reason and preserved bytes.",
+      "subcases": [
+        {
+          "id": "C6.1",
+          "stimulus": "A1.1 CLI and direct core",
+          "outcome": "registry_only",
+          "reason": "isolated_registry"
+        },
+        {
+          "id": "C6.2",
+          "stimulus": "A3.1 CLI and direct core",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "C6.3",
+          "stimulus": "B4.1 CLI and direct core",
+          "outcome": "refused",
+          "reason": "uncertain_state"
+        },
+        {
+          "id": "C6.4",
+          "stimulus": "B6.2 CLI and direct core",
+          "outcome": "refused",
+          "reason": "destination_exists"
+        },
+        {
+          "id": "C6.5",
+          "stimulus": "B6.3 CLI and direct core",
+          "outcome": "registry_only",
+          "reason": "isolated_registry"
+        },
+        {
+          "id": "C6.6",
+          "stimulus": "B2.3 CLI and direct core",
+          "outcome": "refused",
+          "reason": "digest_required"
+        }
+      ]
     }
-  ]
+  ],
+  "supersedes": "86d713c",
+  "round_trip": "A1.4"
 }
